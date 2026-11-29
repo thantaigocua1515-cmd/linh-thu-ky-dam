@@ -1,4 +1,4 @@
-import { handle } from './_core';
+import { handle } from './_core.js';
 
 interface Req { method?: string; body?: unknown }
 interface Res { status(c: number): Res; json(b: unknown): void; setHeader(k: string, v: string): void }
