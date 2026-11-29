@@ -376,7 +376,7 @@ export class World {
     }
     for (const [key, items] of Object.entries(buckets)) {
       if (!items.length) continue;
-      const em = key === 't_mushroom' ? 1.6 : key === 't_volcano' ? 0.9 : key === 't_swamp' ? 0.5 : 0;
+      const em = key === 't_mushroom' ? 1.6 : key === 't_volcano' ? 0.3 : key === 't_swamp' ? 0.5 : 0;
       for (const part of chunked(items)) this.group.add(spriteInstances(sprite(key), part, { emissive: em, sway: key === 't_bamboo' ? 1.4 : key === 't_volcano' ? 0.2 : 0.8, shadow: key !== 't_bush' }));
     }
     for (let k = 0; k < 16000; k++) {

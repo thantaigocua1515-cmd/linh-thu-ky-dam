@@ -994,6 +994,7 @@ export class Game implements GameApi {
     if (h.hp < h.st.hp && !this.foes().length) h.setHp(h.hp + h.st.hp * 0.015 * dt);
     if (Math.hypot(h.vel.x, h.vel.z) > 1 && Math.floor(h.phase / Math.PI) !== Math.floor((h.phase - dt * 6) / Math.PI) && !m) this.sfx.play('step');
     if (m && Math.hypot(h.vel.x, h.vel.z) > 3 && this.frame % 3 === 0) this.fx.emit(new THREE.Vector3(h.pos.x, this.groundY(h.pos.x, h.pos.z) + 0.2 + m.fly, h.pos.z + 0.3), 1, { color: terr === 'lava' ? '#ff8a3a' : terr === 'water' ? '#8fd8ff' : terr === 'fly' ? '#e8f4ff' : '#d8c8a0', speed: 0.8, up: 0.8, life: 0.6, size: 0.35, drag: 2, intensity: terr === 'lava' ? 2.5 : 0.9 });
+    if (m && Math.hypot(h.vel.x, h.vel.z) > 3 && this.frame % 7 === 0) this.fx.emit(new THREE.Vector3(h.pos.x - h.vel.x * 0.06, this.groundY(h.pos.x, h.pos.z) + 0.6 + m.fly, h.pos.z), 2, { color: m.sp.color, color2: '#fff6d0', speed: 0.5, up: 0.6, life: 0.9, size: 0.22, gravity: 0.4, shape: 1, intensity: 2.2 });
   }
 
   /* ============================== net ============================== */
@@ -1218,7 +1219,7 @@ export class Game implements GameApi {
       game: this,
       state: () => ({ mode: this.mode, x: +this.hero.pos.x.toFixed(2), z: +this.hero.pos.z.toFixed(2), hp: Math.round(this.hero.hp), lvl: this.save.lvl, gold: this.save.gold, beasts: this.save.beasts.length, wilds: this.wilds.filter((w) => !w.dead).length, enemies: this.enemies.filter((e) => !e.dead).length, riding: this.riding, wave: this.wave, fps: Math.round(this.fps), calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles }),
       tp: (x: number, z: number) => { this.hero.pos.set(x, 0, z); this.snapTeam(); },
-      ride: (id: string) => { const b = makeBeast(id, 10, this.rnd); this.save.beasts.push(b); this.setMount(b.uid); if (this.save.mount === b.uid) this.toggleRide(); return this.riding; },
+      ride: (id: string) => { if (this.riding) this.toggleRide(); this.setMount(null); const b = makeBeast(id, 10, this.rnd); this.save.beasts.push(b); this.setMount(b.uid); if (this.save.mount === b.uid) this.toggleRide(); return { riding: this.riding, mount: this.save.mount ? this.beast(this.save.mount)?.sp ?? null : null }; },
       setTime: (t: number) => { this.time = t; },
       dungeon: (k: DKey) => this.startDungeon(k),
       duel: () => this.startDuel(null),

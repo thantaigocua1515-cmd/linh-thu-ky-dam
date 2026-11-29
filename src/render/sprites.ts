@@ -4,6 +4,7 @@ import { ART } from '../art/bestiary';
 import { HUMANS, type View } from '../art/humans';
 import type { Painted } from '../art/painter';
 import { SPECIES_BY_ID } from '../data/species';
+import { FLORA } from '../art/flora';
 
 /** `foot` = fraction of the sprite height below the lowest opaque pixel (so feet touch the ground). */
 export interface SpriteTex { tex: THREE.Texture; aspect: number; w: number; h: number; canvas: HTMLCanvasElement; glow?: THREE.Texture; foot?: number }
@@ -182,6 +183,7 @@ export function rideTex(mountId: string, heroKey: string): RideTex | undefined {
 }
 const DIR_VIEW: Record<string, View> = { east: 'side', west: 'side', south: 'front', 'south-east': 'front', 'south-west': 'front', north: 'back', 'north-east': 'back', 'north-west': 'back' };
 function generated(key: string): SpriteTex | undefined {
+  if (FLORA[key]) return fromPainted(FLORA[key]());
   const b = beastFrames(key);
   if (b) return b.idle[0];
   const [hk, dir] = key.split('/');
@@ -191,7 +193,7 @@ function generated(key: string): SpriteTex | undefined {
 }
 /** Paint everything up-front, yielding between items so the loading bar animates. */
 export async function paintAll(onProgress: (f: number) => void): Promise<void> {
-  const jobs: (() => unknown)[] = [...Object.keys(ART).map((id) => () => beastFrames(id)), ...Object.keys(HUMANS).map((k) => () => heroFrames(k))];
+  const jobs: (() => unknown)[] = [...Object.keys(ART).map((id) => () => beastFrames(id)), ...Object.keys(HUMANS).map((k) => () => heroFrames(k)), ...Object.keys(FLORA).map((k) => () => sprite(k))];
   for (let i = 0; i < jobs.length; i++) { jobs[i](); onProgress((i + 1) / jobs.length); await new Promise((r) => setTimeout(r, 0)); }
 }
 /** Data URL of a species idle frame, for DOM (title parade, cards). */

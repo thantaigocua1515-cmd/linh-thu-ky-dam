@@ -3,6 +3,7 @@ import { ART } from './bestiary';
 import { HUMANS } from './humans';
 import { SPECIES_BY_ID } from '../data/species';
 import { upscale } from './painter';
+import { FLORA } from './flora';
 
 const q = new URLSearchParams(location.search);
 const out = document.getElementById('out')!;
@@ -25,4 +26,5 @@ if (only) for (const id of Object.keys(ART)) {
   if (!only.split(',').includes(id)) continue;
   row(id, (r) => { for (const m of ['idle', 'move', 'atk'] as const) for (const f of speciesFrames(id, SPECIES_BY_ID[id].size, m)) r.appendChild(upscale(f.color, zoom)); });
 }
+if (q.get('f')) row('flora', (r) => { for (const k of Object.keys(FLORA)) r.appendChild(upscale(FLORA[k]().color, zoom)); });
 (window as unknown as { done: boolean }).done = true;

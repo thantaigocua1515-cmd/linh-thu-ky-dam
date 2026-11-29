@@ -16,7 +16,7 @@ for (const id of ids) {
   await p.keyboard.down('d');
   for (let i = 0; i < 3; i++) { await p.waitForTimeout(160); await p.screenshot({ path: `artifacts/shots/ride_${id}_run${i}.png`, clip: { x: 230, y: 60, width: 500, height: 400 } }); }
   await p.keyboard.up('d');
-  console.log(id, 'riding=', r);
+  console.log(id, JSON.stringify(r));
 }
 console.log(JSON.stringify(await p.evaluate(() => window.__ltkd.state())));
 console.log('errors', errs);

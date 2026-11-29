@@ -27,14 +27,16 @@ const BUBBLE_GEO = new THREE.SphereGeometry(1, 24, 16);
 function fxMat(color: THREE.Color, kind: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { uC: { value: color.clone() }, uA: { value: 1 }, uK: { value: kind }, uT: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform vec3 uC; uniform float uA, uK, uT; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    vertexShader: 'varying vec2 vUv0; varying vec3 vN; varying vec3 vV; void main(){ vUv0 = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform vec3 uC; uniform float uA, uK, uT; varying vec2 vUv0; varying vec3 vN; varying vec3 vV;
       void main(){
+        vec2 vUv = (floor(vUv0 * 28.0) + 0.5) / 28.0;
         float a = 1.0;
         if (uK < 0.5) { a = smoothstep(0.0, 0.5, vUv.y) * (1.0 - smoothstep(0.5, 1.0, vUv.y)) * 2.0; }
         else if (uK < 1.5) { a = 1.0; }
         else if (uK < 2.5) { float f = pow(1.0 - abs(dot(vN, vV)), 2.5); a = f * 1.4 + 0.08 + 0.1 * sin(vUv.y * 40.0 + uT * 6.0); }
         else { vec2 p = vUv * 2.0 - 1.0; float r = length(p); a = smoothstep(1.0, 0.94, r) * (smoothstep(0.86, 0.98, r) + 0.18 + 0.2 * step(r, uT)); }
+        a = floor(clamp(a, 0.0, 1.6) * 3.0 + 0.4) / 3.0;
         gl_FragColor = vec4(uC * a, a * uA);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,

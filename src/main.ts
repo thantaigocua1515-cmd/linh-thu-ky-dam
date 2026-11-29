@@ -1,7 +1,7 @@
 import './styles.css';
 if (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touchdev');
 import { Game } from './game/Game';
-import { loadSprite, paintAll, spriteURL } from './render/sprites';
+import { paintAll, spriteURL } from './render/sprites';
 import { loadSave, newSave, writeSave, type Save } from './state/save';
 import { h, esc } from './ui/dom';
 
@@ -19,11 +19,7 @@ const body = title.querySelector('.tbody') as HTMLElement;
 const bar = title.querySelector('.lbar i') as HTMLElement;
 
 async function preload(): Promise<void> {
-  const keys: [string, string][] = ['t_bamboo', 't_maple', 't_swamp', 't_mushroom', 't_volcano', 't_bush', 'egg'].map((t) => [t, t + '.png']);
-  let done = 0;
-  const tick = () => { bar.style.width = ((done / (keys.length + 1)) * 100).toFixed(0) + '%'; };
-  await Promise.all(keys.map(([k, p]) => loadSprite(k, p).then(() => { done++; tick(); })));
-  await paintAll((f) => { bar.style.width = (((done + f) / (keys.length + 1)) * 100).toFixed(0) + '%'; });
+  await paintAll((f) => { bar.style.width = (f * 100).toFixed(0) + '%'; });
   title.querySelectorAll<HTMLImageElement>('.tparade img').forEach((im) => { im.src = spriteURL(im.dataset.s!); });
 }
 
