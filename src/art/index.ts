@@ -18,8 +18,7 @@ export function speciesFrames(id: string, size: number, mode: Mode, n?: number):
   return out;
 }
 
-import { human, HUMANS, type View } from './humans';
-import { hasCut, cutRider, blitRider, type Rider } from './cutout';
+import { human, HUMANS, SEAT_Y, type View } from './humans';
 import { R } from './rig';
 import type { V } from './rig';
 
@@ -66,21 +65,14 @@ export function rideFrames(mountId: string, size: number, heroKey: string): Ride
       mc.C(add(an.saddle, [-sw * 0.8, 6]), add(an.saddle, [sw * 0.65, 5.6]), 0.8, 0.8, GOLD, 5.31, { ...o, line: false, spec: 1 });
       mc.E(add(an.saddle, [0, -0.6]), sw * 0.75, 2.6, 0, SADDLE, 5.32, { ...o, bevel: 1.5, spec: 1 });
       mc.C(add(an.saddle, [-sw * 0.7, -2.5]), add(an.saddle, [-sw * 0.55, 0]), 1.2, 1.4, SADDLE, 5.33, { ...o, bevel: 1 });
-      // rider: PixelLab cutout when loaded, else procedural; pelvis on seat, design hip (32,41)
-      let hp: V, rider: Rider | null = null;
-      if (hasCut(heroKey)) {
-        rider = cutRider(heroKey, pose, mode === 'move' ? 1 : 0.25, seat);
-        mc.parts.push(...rider.parts);
-        hp = rider.hand;
-      } else {
-        const rc = new Ctx(kh, seat[0] - 32 * kh, seat[1] - 41.8 * kh);
-        const hand = human(rc, pose, 'side', HUMANS[heroKey], {
-          rein: rc.du(rein), speed: mode === 'move' ? 1 : 0.25,
-          z: { farArm: 5.36, farLeg: -1, body: 5.5, nearLeg: 6.6, nearArm: 7.4, head: 5.7, alpha: RIDER_A },
-        });
-        mc.parts.push(...rc.parts);
-        hp = rc.px(hand);
-      }
+      // rider: pelvis on the seat, sharing the mount's gait phase
+      const rc = new Ctx(kh, seat[0] - 32 * kh, seat[1] - SEAT_Y * kh);
+      const hand = human(rc, pose, 'side', HUMANS[heroKey], {
+        rein: rc.du(rein), speed: mode === 'move' ? 1 : 0.25,
+        z: { farArm: 5.36, farLeg: -1, body: 5.5, nearLeg: 6.6, nearArm: 7.4, head: 5.7, alpha: RIDER_A },
+      });
+      mc.parts.push(...rc.parts);
+      const hp = rc.px(hand);
       // reins: sagging strap from hand to the mount's mouth
       const mid: V = [(hp[0] + rein[0]) / 2, Math.max(hp[1], rein[1]) + 2 * km + (mode === 'move' ? Math.sin(pose.p * 2) * 0.8 : 0)];
       const pc = new Ctx(1);
@@ -88,7 +80,6 @@ export function rideFrames(mountId: string, size: number, heroKey: string): Ride
       pc.E(rein, 1.2, 1.2, 0, GOLD, 7.51, { ...o, line: false, spec: 1 });
       mc.parts.push(...pc.parts);
       const pt = paint(W, H, mc.parts);
-      if (rider) blitRider(pt, rider);
       res[mode].push(pt);
     }
   }

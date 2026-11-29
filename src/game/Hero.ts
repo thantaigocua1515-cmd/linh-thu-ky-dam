@@ -42,11 +42,13 @@ export class Hero {
     this.atkT = Math.max(0, this.atkT - dt);
     const f = this.frames;
     if (f) {
-      const view = VIEW[this.dir], dirSet = f[DIRS[this.dir] as 'south'], set = (dirSet ?? f[view])!;
-      this.bb.facing = dirSet || view !== 'side' ? 1 : this.dir >= 3 && this.dir <= 5 ? -1 : 1;
-      this.walkT += dt * (walking ? Math.min(1.5, 0.55 + moving / 9) : 0.5);
+      const set = (f[VIEW[this.dir]] ?? f.front)!;
+      this.bb.facing = this.dir >= 3 && this.dir <= 5 ? -1 : 1;
+      // one gait cycle per ~0.4-0.6 s depending on speed; phase accumulates so cadence changes never skip frames
+      this.walkT += walking ? dt / Math.max(0.4, 0.62 - moving * 0.035) : dt;
       if (this.atkT > 0) this.bb.setSprite(set.atk[Math.min(set.atk.length - 1, Math.floor((1 - this.atkT / 0.4) * set.atk.length))]);
-      else this.bb.playFrames(walking ? set.move : set.idle, this.walkT, walking ? 12 : 5);
+      else if (walking) this.bb.playFrames(set.move, this.walkT, set.move.length);
+      else this.bb.playFrames(set.idle, this.walkT, 4);
     } else {
       this.bb.facing = 1;
       this.bb.setSprite(sprite(this.key + '/' + DIRS[this.dir]));
@@ -58,4 +60,4 @@ export class Hero {
 }
 export const HERO_DIRS = DIRS;
 /** Direction index (E, SE, S, SW, W, NW, N, NE) -> painted view; west side mirrors. */
-const VIEW = ['side', 'side', 'front', 'side', 'side', 'side', 'back', 'side'] as const;
+const VIEW = ['side', 'fq', 'front', 'fq', 'side', 'bq', 'back', 'bq'] as const;

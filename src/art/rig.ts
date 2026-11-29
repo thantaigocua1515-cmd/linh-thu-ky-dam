@@ -97,11 +97,22 @@ export function chain(root: V, a0: number, seg: number, n: number, curl: number,
   return pts;
 }
 
-/** Gait sampler. Returns per-leg [dx, lift] and the body bob for the current pose. */
+/** One foot's step cycle at phase `q`: x in [-1,1] (+1 = forward of the hip) and lift in [0,1].
+ * Stance (first `duty` of the cycle) slides the planted foot backward at constant speed while the body travels
+ * forward; swing lifts it and carries it forward again. Lifting only while moving forward is what stops the moonwalk. */
+export function stepCycle(q: number, duty = 0.6): [number, number] {
+  const u = (((q / (Math.PI * 2)) % 1) + 1) % 1;
+  if (u < duty) return [1 - (2 * u) / duty, 0];
+  const s = (u - duty) / (1 - duty), e = s * s * (3 - 2 * s);
+  return [-1 + 2 * e, Math.sin(Math.PI * s)];
+}
+
+/** Gait sampler. Returns per-leg [dx, lift] and the body bob for the current pose (diagonal-pair trot by default). */
 export function gait(pose: Pose, stride: number, lift: number, offs = [0, Math.PI, Math.PI, 0]): { legs: [number, number][]; bob: number; pitch: number } {
   if (pose.mode !== 'move') return { legs: offs.map(() => [0, 0] as [number, number]), bob: pose.mode === 'idle' ? Math.sin(pose.p) * 0.35 : 0, pitch: 0 };
-  const legs = offs.map((o) => { const q = pose.p + o; return [Math.sin(q) * stride, Math.max(0, -Math.cos(q)) * lift] as [number, number]; });
-  return { legs, bob: -Math.abs(Math.cos(pose.p)) * 1.1 + 0.5, pitch: Math.sin(pose.p * 2) * 0.03 };
+  const legs = offs.map((o) => { const [x, l] = stepCycle(pose.p + o, 0.58); return [x * stride, l * lift] as [number, number]; });
+  // body is lowest while the supporting pair is compressed mid-stance, highest as the pairs swap
+  return { legs, bob: -Math.cos(pose.p * 2 - 0.9) * 0.8, pitch: Math.sin(pose.p * 2 - 0.9) * 0.025 };
 }
 
 /** Attack timeline helper: anticipation, strike, follow-through, recover. */

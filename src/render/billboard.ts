@@ -133,7 +133,7 @@ export class Billboard {
     const target = this.facing * this.width;
     this.mesh.scale.x += (target - this.mesh.scale.x) * Math.min(1, dt * 14);
     this.moveW += ((moving > 0.05 ? 1 : 0) - this.moveW) * Math.min(1, dt * 8);
-    const w = this.moveW * (framed ? 0.35 : 1);
+    const w = this.moveW * (framed ? 0.12 : 1);
     const hop = Math.abs(Math.sin(phase)) * 0.063 * this.height * w;
     const breathe = Math.sin(phase * 0.35 + 1) * 0.025 * (1 - this.moveW);
     const squash = Math.cos(phase * 2) * 0.05 * w + breathe;

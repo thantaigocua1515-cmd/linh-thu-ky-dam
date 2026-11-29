@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { speciesFrames, humanFrames, rideFrames } from '../art';
 import { ART } from '../art/bestiary';
-import { HUMANS, type View } from '../art/humans';
+import { HUMANS, VIEWS, type View } from '../art/humans';
 import type { Painted } from '../art/painter';
 import { SPECIES_BY_ID } from '../data/species';
 import { FLORA } from '../art/flora';
 import { archPaint } from '../art/architecture';
-import { hasCut, cutFrames, loadCutouts, CUT_DIRS } from '../art/cutout';
 
 /** `foot` = fraction of the sprite height below the lowest opaque pixel (so feet touch the ground). */
 export interface SpriteTex { tex: THREE.Texture; aspect: number; w: number; h: number; canvas: HTMLCanvasElement; glow?: THREE.Texture; foot?: number }
@@ -160,14 +159,17 @@ export function beastFrames(id: string): ModeFrames | undefined {
   if (!m) { m = pack((mode) => speciesFrames(id, SPECIES_BY_ID[id].size, mode)); beastCache.set(id, m); }
   return m;
 }
-/** Keyed by direction for PixelLab cutout heroes, by view for procedural humans. */
-export type HeroFrames = Partial<Record<View | (typeof CUT_DIRS)[number], ModeFrames>>;
+/** Keyed by painted yaw view; NPCs only stand facing the camera. */
+export type HeroFrames = Partial<Record<View, ModeFrames>>;
 const heroCache = new Map<string, HeroFrames>();
 export function heroFrames(key: string): HeroFrames | undefined {
   if (!HUMANS[key]) return undefined;
   let h = heroCache.get(key);
-  if (!h && hasCut(key)) { h = Object.fromEntries(CUT_DIRS.map((d) => [d, pack((m) => cutFrames(key, d, m))])) as HeroFrames; heroCache.set(key, h); }
-  if (!h) { h = { side: pack((m) => humanFrames(key, 'side', m)), front: pack((m) => humanFrames(key, 'front', m)), back: pack((m) => humanFrames(key, 'back', m)) }; heroCache.set(key, h); }
+  if (!h) {
+    const views: readonly View[] = key.startsWith('npc_') ? ['front'] : VIEWS;
+    h = Object.fromEntries(views.map((v) => [v, pack((m) => humanFrames(key, v, m))])) as HeroFrames;
+    heroCache.set(key, h);
+  }
   return h;
 }
 export interface RideTex { idle: SpriteTex[]; move: SpriteTex[]; hScale: number }
@@ -185,7 +187,7 @@ export function rideTex(mountId: string, heroKey: string): RideTex | undefined {
   }
   return r;
 }
-const DIR_VIEW: Record<string, View> = { east: 'side', west: 'side', south: 'front', 'south-east': 'front', 'south-west': 'front', north: 'back', 'north-east': 'back', 'north-west': 'back' };
+const DIR_VIEW: Record<string, View> = { east: 'side', west: 'side', south: 'front', 'south-east': 'fq', 'south-west': 'fq', north: 'back', 'north-east': 'bq', 'north-west': 'bq' };
 function generated(key: string): SpriteTex | undefined {
   if (FLORA[key]) return fromPainted(FLORA[key]());
   const arch = archPaint(key);
@@ -194,12 +196,11 @@ function generated(key: string): SpriteTex | undefined {
   if (b) return b.idle[0];
   const [hk, dir] = key.split('/');
   const h = heroFrames(hk);
-  if (h) return (h[(dir ?? 'south') as 'south'] ?? h[DIR_VIEW[dir ?? 'south'] ?? 'front'])!.idle[0];
+  if (h) return (h[DIR_VIEW[dir ?? 'south'] ?? 'front'] ?? h.front)!.idle[0];
   return undefined;
 }
 /** Paint everything up-front, yielding between items so the loading bar animates. */
 export async function paintAll(onProgress: (f: number) => void): Promise<void> {
-  await loadCutouts(BASE);
   const jobs: (() => unknown)[] = [...Object.keys(ART).map((id) => () => beastFrames(id)), ...Object.keys(HUMANS).map((k) => () => heroFrames(k)), ...Object.keys(FLORA).map((k) => () => sprite(k))];
   for (let i = 0; i < jobs.length; i++) { jobs[i](); onProgress((i + 1) / jobs.length); await new Promise((r) => setTimeout(r, 0)); }
 }
