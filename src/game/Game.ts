@@ -75,18 +75,27 @@ export class Game implements GameApi {
   muted = false;
   private readonly loopFn = (t: number) => this.loop(t);
   private last = 0;
+  /** Phones/tablets and weak GPUs: lower shadow map, no MSAA, lower render scale. */
+  readonly lowEnd = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 || new URLSearchParams(location.search).has('low');
+  /** Frame cap: 60 by default, 30 in battery-saver mode. */
+  fpsCap = Number(localStorage.getItem('ltkd:fps') || 60);
+  /** Dynamic resolution multiplier driven by measured frame time. */
+  renderScale = 1;
+  private frameMs = 16;
+  private scaleTimer = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly save: Save, ui: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: this.lowEnd ? 'low-power' : 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.info.autoReset = false;
-    this.post = new Post(this.renderer, this.scene, this.camera);
+    this.post = new Post(this.renderer, this.scene, this.camera, this.lowEnd ? 0 : 2);
+    this.renderer.shadowMap.autoUpdate = false;
     this.scene.fog = new THREE.Fog('#bfd8ee', 70, 230);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.setScalar(this.lowEnd ? 1024 : 2048);
     const sc = this.sun.shadow.camera; sc.left = -38; sc.right = 38; sc.top = 38; sc.bottom = -38; sc.near = 1; sc.far = 160;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun, this.sun.target, this.hemi, this.fx.points);
@@ -1132,13 +1141,31 @@ export class Game implements GameApi {
   }
   private loop(t: number): void {
     requestAnimationFrame(this.loopFn);
-    let dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
-    this.fps = this.fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
+    const raw = t - this.last;
+    if (raw < 1000 / this.fpsCap - 2) return;
+    let dt = Math.min(0.05, raw / 1000); this.last = t;
+    this.adaptQuality(raw);
+    this.fps = this.fps * 0.95 + (1000 / Math.max(raw, 1)) * 0.05;
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.15; }
     this.renderer.info.reset(); this.frame++; this.elapsed += dt; globalTime.value = this.elapsed;
     this.update(dt);
+    if (this.frame % (this.lowEnd ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
     this.post.render(dt, this.scene, this.camera);
   }
+
+  /** Lower the internal resolution when frames run long; raise it back once there is headroom. */
+  private adaptQuality(raw: number): void {
+    this.frameMs += (Math.min(raw, 100) - this.frameMs) * 0.05;
+    this.scaleTimer += raw / 1000;
+    if (this.scaleTimer < 1.5) return;
+    this.scaleTimer = 0;
+    const budget = 1000 / this.fpsCap;
+    const next = this.frameMs > budget * 1.25 ? this.renderScale - 0.1 : this.frameMs < budget * 1.05 ? this.renderScale + 0.05 : this.renderScale;
+    const clamped = Math.min(1, Math.max(0.6, next));
+    if (Math.abs(clamped - this.renderScale) > 0.01) { this.renderScale = clamped; this.onResize(); }
+  }
+
+  setFpsCap(n: number): void { this.fpsCap = n; localStorage.setItem('ltkd:fps', String(n)); }
   fps = 60;
   update(dt: number): void {
     this.updateHero(dt);

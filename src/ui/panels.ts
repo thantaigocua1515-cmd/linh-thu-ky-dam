@@ -1,5 +1,5 @@
 import { h, btn, esc, fmt, portrait } from './dom';
-import { ICON } from './icons';
+import { ICON, elIcon } from './icons';
 import type { Save, Egg } from '../state/save';
 import type { Beast } from '../data/beast';
 import { stats, grade, power, value, beastName, NATURES, PASSIVES, xpNeed } from '../data/beast';
@@ -17,7 +17,7 @@ export interface GameApi {
   addBeast(b: Beast): void; removeBeast(uid: string): void; teamSnapshot(): Beast[];
   startDungeon(k: 'bamboo' | 'swamp' | 'volcano'): void; startDuel(o: Opponent | null): void;
   toast(m: string, k?: string): void; persist(): void; refresh(): void; close(): void;
-  drawMap(c: HTMLCanvasElement): void; setMuted(m: boolean): void; muted: boolean;
+  drawMap(c: HTMLCanvasElement): void; setMuted(m: boolean): void; muted: boolean; fpsCap: number; setFpsCap(n: number): void;
 }
 export const SHOP: { id: string; name: string; desc: string; price: number; icon: string }[] = [
   { id: 'phu', name: 'Bùa Thu Phục ×5', desc: 'Bùa cơ bản, tỉ lệ bắt ×1', price: 60, icon: ICON.talisman },
@@ -68,7 +68,7 @@ export class Panels {
     const roles = [this.g.save.mount === b.uid ? '<em class="tag t-m">Thú cưỡi</em>' : '', this.g.save.fighters.includes(b.uid) ? '<em class="tag t-f">Thú chiến</em>' : '', this.g.save.sanct.includes(b.uid) ? '<em class="tag t-s">Linh Viên</em>' : ''].join('');
     r.innerHTML = `${portrait(b.sp, b.shiny, b.hue, 64)}<div class="binfo">
       <div class="bn"><b>${esc(beastName(b))}</b>${b.shiny ? '<em class="tag t-sh">Dị Sắc ✦</em>' : ''}${roles}</div>
-      <div class="bm"><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${sp.element}</span> Lv ${b.lvl} · <span class="gr" style="color:${gr.c}">Tư chất ${gr.g}</span> · Lực chiến <b>${fmt(power(b))}</b></div>
+      <div class="bm"><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${elIcon(sp.element)}${sp.element}</span> Lv ${b.lvl} · <span class="gr" style="color:${gr.c}">Tư chất ${gr.g}</span> · Lực chiến <b>${fmt(power(b))}</b></div>
       <div class="bs"><span>Máu <b>${s.hp}</b></span><span>Công <b>${s.atk}</b></span><span>Thủ <b>${s.def}</b></span><span>Tốc <b>${s.spd.toFixed(1)}</b></span><span>Bạo <b>${Math.round(s.crit * 100)}%</b></span></div>
       <div class="bp">${NATURES[b.nature].name} · ${PASSIVES.find((p) => p.id === b.passive)?.name ?? ''} · ${sp.skill.name}${sp.mount ? ' · <i>Cưỡi được</i>' : ''}</div></div>`;
     const a = h('div', 'bact'); a.append(...actions); r.append(a);
@@ -237,7 +237,7 @@ export class Panels {
       const d = s.dex[sp.id];
       const known = !!d?.seen;
       const c = h('div', 'dexc' + (d?.caught ? ' got' : '') + (sp.boss ? ' boss' : ''));
-      c.innerHTML = `${known ? portrait(sp.id, false, 0, 72) : '<span class="por unk">?</span>'}<b>${known ? sp.name : '???'}</b><small><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${sp.element}</span> ${'★'.repeat(sp.rarity)}</small>${known ? `<p>${esc(sp.trait)}</p><p class="mini">${{ town: 'Thành', bamboo: 'Trúc Lâm Cốc', swamp: 'Độc Chiểu Trạch', volcano: 'Hỏa Diệm Sơn' }[sp.biome]}${sp.boss ? ' · Trùm phụ bản' : ''}</p>` : '<p class="mini">Chưa gặp</p>'}`;
+      c.innerHTML = `${known ? portrait(sp.id, false, 0, 72) : '<span class="por unk">?</span>'}<b>${known ? sp.name : '???'}</b><small><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${elIcon(sp.element)}${sp.element}</span> ${'★'.repeat(sp.rarity)}</small>${known ? `<p>${esc(sp.trait)}</p><p class="mini">${{ town: 'Thành', bamboo: 'Trúc Lâm Cốc', swamp: 'Độc Chiểu Trạch', volcano: 'Hỏa Diệm Sơn' }[sp.biome]}${sp.boss ? ' · Trùm phụ bản' : ''}</p>` : '<p class="mini">Chưa gặp</p>'}`;
       grid.append(c);
     }
     bd.append(grid);
@@ -267,7 +267,7 @@ export class Panels {
       <p><b>Ngũ hành:</b> Hỏa khắc Kim/Mộc/Độc · Thủy khắc Hỏa/Thổ · Mộc khắc Thổ/Thủy · Thổ khắc Thủy/Lôi/Hỏa · Lôi khắc Thủy/Phong · Phong khắc Độc/Mộc · Độc khắc Mộc/Thủy · Kim khắc Mộc/Quang · Quang khắc Độc/Lôi (×1.5).</p>
       <p><b>Thú cưỡi đặc biệt:</b> Thủy Mãng / Ngạc Thú lội nước độc, Hỏa Kỳ Lân / Nham Quy đi trên dung nham, Lôi Ưng bay qua mọi địa hình.</p></div>`;
     const row = h('div', 'brow-actions');
-    row.append(btn(this.g.muted ? 'Bật âm thanh' : 'Tắt âm thanh', '', () => { this.g.setMuted(!this.g.muted); this.help(); }), btn('Xoá dữ liệu & chơi lại', 'danger', () => { if (confirm('Xoá toàn bộ tiến trình?')) { localStorage.clear(); location.reload(); } }));
+    row.append(btn(this.g.muted ? 'Bật âm thanh' : 'Tắt âm thanh', '', () => { this.g.setMuted(!this.g.muted); this.help(); }), btn(this.g.fpsCap > 30 ? 'Tiết kiệm pin (30 FPS)' : 'Mượt (60 FPS)', 'jade', () => { this.g.setFpsCap(this.g.fpsCap > 30 ? 30 : 60); this.help(); }), btn('Xoá dữ liệu & chơi lại', 'danger', () => { if (confirm('Xoá toàn bộ tiến trình?')) { localStorage.clear(); location.reload(); } }));
     bd.append(row);
   }
   eggName(e: Egg): string { return `Trứng ${EGG_EL[e.el]} ${'★'.repeat(e.tier)}`; }

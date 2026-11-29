@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Biome } from '../data/species';
 import { makeNoise, rng } from './noise';
 import { sprite, noiseTexture } from '../render/sprites';
@@ -6,6 +7,12 @@ import { liquidMaterial, bindLiquid } from './liquid';
 import { spriteInstances, grassField, makeHouse, makeLantern, makeRock, makeCrystal, makeFence, makeStall, makeGate, makeFountain, makeStatueBoard, makePedestal, nightMats } from './props';
 import { globalTime } from '../render/billboard';
 
+const CELL = 36;
+function chunked<T extends { x: number; z: number }>(items: T[]): T[][] {
+  const m = new Map<string, T[]>();
+  for (const it of items) { const k = Math.floor(it.x / CELL) + ',' + Math.floor(it.z / CELL); let a = m.get(k); if (!a) m.set(k, (a = [])); a.push(it); }
+  return [...m.values()];
+}
 export const HALF = 150;
 export const PLAY_R = 134;
 export const TOWN_R = 27;
@@ -53,6 +60,7 @@ export class World {
     this.buildTown();
     this.buildWilds();
     this.buildBackdrop();
+    this.mergeStatic();
   }
 
   weights(x: number, z: number): { town: number; bamboo: number; swamp: number; volcano: number } {
@@ -166,9 +174,21 @@ export class World {
     const grain = noiseTexture(64, 3, [235, 235, 235], 38);
     grain.repeat.set(120, 120);
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 0.95 });
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
+    // Tile the heightfield (shared vertex buffers, per-tile index) so frustum culling skips off-screen terrain.
+    const T = 30, all = geo.index!.array;
+    for (let tz = 0; tz < N - 1; tz += T) for (let tx = 0; tx < N - 1; tx += T) {
+      const idx: number[] = [];
+      for (let z = tz; z < Math.min(tz + T, N - 1); z++) for (let x = tx; x < Math.min(tx + T, N - 1); x++) { const q = (z * (N - 1) + x) * 6; for (let k = 0; k < 6; k++) idx.push(all[q + k]); }
+      const g = new THREE.BufferGeometry();
+      for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
+      g.setIndex(idx);
+      const box = new THREE.Box3(), v = new THREE.Vector3();
+      for (const i of idx) box.expandByPoint(v.fromBufferAttribute(pos, i));
+      g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const mesh = new THREE.Mesh(g, m);
+      mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      this.group.add(mesh);
+    }
     // underside skirt so the island reads as a floating diorama
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(140, 60, 60, 48, 6, true), new THREE.MeshStandardMaterial({ color: '#4a3c34', roughness: 1, side: THREE.DoubleSide, map: noiseTexture(32, 9, [120, 100, 86], 50) }));
     skirt.position.y = -42;
@@ -357,7 +377,7 @@ export class World {
     for (const [key, items] of Object.entries(buckets)) {
       if (!items.length) continue;
       const em = key === 't_mushroom' ? 1.6 : key === 't_volcano' ? 0.9 : key === 't_swamp' ? 0.5 : 0;
-      this.group.add(spriteInstances(sprite(key), items, { emissive: em, sway: key === 't_bamboo' ? 1.4 : key === 't_volcano' ? 0.2 : 0.8, shadow: key !== 't_bush' }));
+      for (const part of chunked(items)) this.group.add(spriteInstances(sprite(key), part, { emissive: em, sway: key === 't_bamboo' ? 1.4 : key === 't_volcano' ? 0.2 : 0.8, shadow: key !== 't_bush' }));
     }
     for (let k = 0; k < 16000; k++) {
       const x = (R() - 0.5) * 272, z = (R() - 0.5) * 272;
@@ -374,7 +394,8 @@ export class World {
       if (w.town > 0.5 && R() < 0.25 || w.bamboo > 0.6 && R() < 0.08) flowers.push({ x, y: h, z, c: new THREE.Color().setHSL(R() < 0.5 ? 0.95 : R() * 0.2 + 0.05, 0.75, 0.75), s: 0.5 });
       else grass.push({ x, y: h, z, c, s: 0.55 + R() * 0.45 });
     }
-    this.group.add(grassField(grass), grassField(flowers, true));
+    for (const part of chunked(grass)) this.group.add(grassField(part));
+    for (const part of chunked(flowers)) this.group.add(grassField(part, true));
     // rocks and crystals
     for (let k = 0; k < 520; k++) {
       const a = R() * Math.PI * 2, r = TOWN_R + 4 + R() * 106;
@@ -409,6 +430,41 @@ export class World {
     this.seaMat = mat;
   }
   seaMat!: THREE.ShaderMaterial;
+
+  /** Bake static prop meshes into one geometry per material per world cell so the scene costs a few draw calls instead of hundreds. */
+  private mergeStatic(): void {
+    this.group.updateMatrixWorld(true);
+    const buckets = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; meshes: THREE.Mesh[] }>();
+    const v = new THREE.Vector3();
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) return;
+      const mat = m.material as THREE.Material;
+      if (mat.transparent || mat instanceof THREE.ShaderMaterial || m.customDepthMaterial) return;
+      const g = m.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (g.boundingSphere!.radius * m.matrixWorld.getMaxScaleOnAxis() > 12) return;
+      m.getWorldPosition(v);
+      const attrs = Object.keys(g.attributes).sort().join(',') + (g.index ? ':i' : ':n');
+      const key = `${mat.uuid}|${m.castShadow}|${m.receiveShadow}|${attrs}|${Math.floor(v.x / CELL)},${Math.floor(v.z / CELL)}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { mat, cast: m.castShadow, recv: m.receiveShadow, meshes: [] }));
+      b.meshes.push(m);
+    });
+    const merged: THREE.Mesh[] = [];
+    for (const b of buckets.values()) {
+      if (b.meshes.length < 2) continue;
+      const geos = b.meshes.map((m) => { const c = m.geometry.clone().applyMatrix4(m.matrixWorld); c.morphAttributes = {}; return c; });
+      const g = mergeGeometries(geos, false);
+      geos.forEach((x) => x.dispose());
+      if (!g) continue;
+      const mesh = new THREE.Mesh(g, b.mat);
+      mesh.castShadow = b.cast; mesh.receiveShadow = b.recv; mesh.matrixAutoUpdate = false;
+      merged.push(mesh);
+      for (const m of b.meshes) m.removeFromParent();
+    }
+    this.group.add(...merged);
+  }
 
   update(day: number): void {
     for (const m of this.liquids) m.uniforms.uDay.value = day;

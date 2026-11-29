@@ -1,0 +1,146 @@
+{
+ "job_id": "job_292893124e3e418b98c2d5ecbc010cb4",
+ "job_type": "workflow",
+ "status": "success",
+ "stage": "completed",
+ "timing": {
+  "created_at": "2026-11-29T12:26:11.593825Z",
+  "started_at": "2026-11-29T12:26:11.643824Z",
+  "finished_at": "2026-11-29T12:28:06.965692Z",
+  "observed_at": "2026-11-29T12:28:10.464414Z"
+ },
+ "next_poll_after_seconds": 0,
+ "animation_type": null,
+ "queue": {
+  "position": 0,
+  "estimated_wait_seconds": 0
+ },
+ "progress": {
+  "label": "已完成",
+  "percent": 100
+ },
+ "result": {
+  "job_name": "workflow-679eaab63d364df293bb41c8",
+  "video_path": "https://media.meowa.ai/public/meowa-animation/output/2026-11-29/12%3A28%3A01-workflow-679eaab63d364df293bb41c8/meowa_animation.webp",
+  "background_video_path": "https://media.meowa.ai/public/meowa-animation/output/2026-11-29/12%3A28%3A01-workflow-679eaab63d364df293bb41c8/meowa_animation_background.webp",
+  "metadata": {
+   "workflow_id": "meowa_animation",
+   "template_id": "default",
+   "style_mode": "pixel",
+   "resolution": "480p",
+   "alpha_mode": "sharp",
+   "animation_mode": "loop",
+   "duration_seconds": 1,
+   "quality_mode": "standard",
+   "remove_bg_method": "standard",
+   "remove_bg_batch_size": "16",
+   "background_color": "#c6c6c6",
+   "high_frame_rate": false,
+   "auto_scale_to_input": false,
+   "output_frame_count": 8,
+   "audio_enabled": false,
+   "actual_duration_seconds": 0.917,
+   "output_mime_types": {
+    "video_path": "image/webp",
+    "background_video_path": "image/webp"
+   },
+   "reference_mode": "first",
+   "generation_credits": 10,
+   "resolution_addon_credits": 0,
+   "media_addon_credits": 0,
+   "remove_background_credits": 5,
+   "total_credits": 15
+  },
+  "url": "https://media.meowa.ai/public/meowa-animation/output/2026-11-29/12%3A28%3A01-workflow-679eaab63d364df293bb41c8/meowa_animation.webp"
+ },
+ "generation_parameters": {
+  "version": 1,
+  "model": "frame-animation-v2-pixel",
+  "details": [
+   {
+    "key": "mode",
+    "value": "pixel"
+   },
+   {
+    "key": "template",
+    "value": "default"
+   },
+   {
+    "key": "resolution",
+    "value": "480p"
+   },
+   {
+    "key": "quality",
+    "value": "standard"
+   },
+   {
+    "key": "remove_background",
+    "value": "standard"
+   },
+   {
+    "key": "background_color",
+    "value": "#c6c6c6"
+   },
+   {
+    "key": "frame_count",
+    "value": 8
+   },
+   {
+    "key": "duration",
+    "value": 1
+   },
+   {
+    "key": "image_type",
+    "value": "pixel"
+   },
+   {
+    "key": "playback",
+    "value": "loop"
+   },
+   {
+    "key": "alpha_edge",
+    "value": "sharp"
+   },
+   {
+    "key": "reference_mode",
+    "value": "first"
+   }
+  ]
+ },
+ "user_prompt": null,
+ "outputs": [
+  {
+   "output_key": "output:0",
+   "url": "https://media.meowa.ai/public/meowa-animation/output/2026-11-29/12%3A28%3A01-workflow-679eaab63d364df293bb41c8/meowa_animation.webp",
+   "media_type": "image",
+   "mime_type": "image/webp",
+   "asset_id": null,
+   "thumb_url": null,
+   "width": null,
+   "height": null,
+   "byte_size": null
+  },
+  {
+   "output_key": "output:1",
+   "url": "https://media.meowa.ai/public/meowa-animation/output/2026-11-29/12%3A28%3A01-workflow-679eaab63d364df293bb41c8/meowa_animation_background.webp",
+   "media_type": "image",
+   "mime_type": "image/webp",
+   "asset_id": null,
+   "thumb_url": null,
+   "width": null,
+   "height": null,
+   "byte_size": null
+  }
+ ],
+ "error": null,
+ "error_code": null,
+ "error_id": null,
+ "diagnostic_url": null,
+ "diagnostic_hint": null,
+ "credit_refund": {
+  "refunded": false,
+  "amount": 0,
+  "reference_id": "job_292893124e3e418b98c2d5ecbc010cb4",
+  "kind": "refund"
+ }
+}

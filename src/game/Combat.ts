@@ -7,7 +7,7 @@ import type { Side } from './Actor';
 export interface Unit {
   pos: THREE.Vector3; side: Side; readonly radius: number; readonly alive: boolean; hp: number; st: Stats; readonly element: Element;
   shield: number; poison: number; slow: number; stun: number; buff: number; dead: boolean; readonly height: number; readonly passive: string;
-  setHp(v: number): void; flash(): void;
+  setHp(v: number): void; flash(): void; lunge?(dx: number): void;
 }
 export interface CombatHost {
   scene: THREE.Scene; fx: Particles; camera: THREE.Camera;
@@ -86,6 +86,7 @@ export class Combat {
 
   basic(a: Unit, t: Unit, ranged: boolean, power = 1, color?: string): void {
     const c = color ?? ELEMENT_COLOR[a.element];
+    a.lunge?.(t.pos.x - a.pos.x);
     if (ranged) { this.shoot(a, t, power, c, 14, true); this.h.sfx('shoot'); return; }
     const p = this.at(t, 0.5);
     this.slash(p, c, a.pos);

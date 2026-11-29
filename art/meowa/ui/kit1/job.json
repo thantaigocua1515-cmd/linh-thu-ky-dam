@@ -1,0 +1,276 @@
+{
+ "job_id": "job_393e3badc1624900986a7a32f32533c5",
+ "job_type": "workflow",
+ "status": "success",
+ "stage": "completed",
+ "timing": {
+  "created_at": "2026-11-29T12:22:49.329048Z",
+  "started_at": "2026-11-29T12:22:49.396485Z",
+  "finished_at": "2026-11-29T12:23:21.946182Z",
+  "observed_at": "2026-11-29T12:23:23.368693Z"
+ },
+ "next_poll_after_seconds": 0,
+ "animation_type": null,
+ "queue": {
+  "position": 0,
+  "estimated_wait_seconds": 0
+ },
+ "progress": {
+  "label": "已完成",
+  "percent": 100
+ },
+ "result": {
+  "job_name": "122249_0619031f7eb440d5b1a6684f6d2758b5_general_ui_gen_Complete_game_UI_kit_sheet_for_an_East_Asian_fantasy_online_RPG_",
+  "output_path": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A23%3A20-workflow-8521494e6e1f49f880d76a90/ui_output.png",
+  "component_split": {
+   "enabled": true,
+   "alpha_threshold": 16,
+   "connectivity": 4,
+   "min_component_size": 16,
+   "bbox_padding": 8,
+   "image_size": [
+    2048,
+    1152
+   ],
+   "component_count": 19,
+   "components": [
+    {
+     "bbox": [
+      1033,
+      9,
+      1894,
+      188
+     ]
+    },
+    {
+     "bbox": [
+      1912,
+      10,
+      2039,
+      215
+     ]
+    },
+    {
+     "bbox": [
+      14,
+      12,
+      1007,
+      782
+     ]
+    },
+    {
+     "bbox": [
+      1023,
+      206,
+      1481,
+      486
+     ]
+    },
+    {
+     "bbox": [
+      1512,
+      212,
+      2024,
+      355
+     ]
+    },
+    {
+     "bbox": [
+      1529,
+      361,
+      2007,
+      493
+     ]
+    },
+    {
+     "bbox": [
+      1700,
+      490,
+      2037,
+      814
+     ]
+    },
+    {
+     "bbox": [
+      1008,
+      499,
+      1279,
+      785
+     ]
+    },
+    {
+     "bbox": [
+      1283,
+      548,
+      1481,
+      759
+     ]
+    },
+    {
+     "bbox": [
+      1504,
+      551,
+      1701,
+      761
+     ]
+    },
+    {
+     "bbox": [
+      1948,
+      775,
+      2019,
+      1132
+     ]
+    },
+    {
+     "bbox": [
+      13,
+      797,
+      824,
+      933
+     ]
+    },
+    {
+     "bbox": [
+      1406,
+      814,
+      1675,
+      920
+     ]
+    },
+    {
+     "bbox": [
+      857,
+      815,
+      1128,
+      920
+     ]
+    },
+    {
+     "bbox": [
+      1131,
+      815,
+      1400,
+      920
+     ]
+    },
+    {
+     "bbox": [
+      1514,
+      935,
+      1918,
+      1016
+     ]
+    },
+    {
+     "bbox": [
+      15,
+      937,
+      825,
+      1067
+     ]
+    },
+    {
+     "bbox": [
+      855,
+      946,
+      1492,
+      1087
+     ]
+    },
+    {
+     "bbox": [
+      1518,
+      1030,
+      1915,
+      1108
+     ]
+    }
+   ]
+  },
+  "metadata": {
+   "workflow_id": "general_ui_gen",
+   "template_id": "hd_retro_rpg",
+   "raw_prompt": "Complete game UI kit sheet for an East-Asian fantasy online RPG 'Linh Thu Ky Dam' (spirit beast taming). Style: carved dark lacquered wood frames with gold filigree trim, jade green gems, parchment panels, cloud motifs, high-detail painted (not flat). Components separated with spacing on transparent background: large window panel frame, small tooltip panel, title ribbon banner, primary button (red lacquer gold rim), secondary button (jade), round icon button frame, health bar frame + red fill, mana/xp bar frame + teal fill, character portrait frame (round, gold ring), skill slot frame (square, ornate), minimap round frame with compass, tab buttons, close X button, item slot grid cell, divider ornament, scroll bar. No text.",
+   "final_prompt": "生成一套 UI Sprites，不要生成多余的文字。\n\n用户的额外要求：Complete game UI kit sheet for an East-Asian fantasy online RPG 'Linh Thu Ky Dam' (spirit beast taming). Style: carved dark lacquered wood frames with gold filigree trim, jade green gems, parchment panels, cloud motifs, high-detail painted (not flat). Components neatly arranged on a clean background: large window panel frame, small tooltip panel, title ribbon banner, primary button (red lacquer gold rim), secondary button (jade), round icon button frame, health bar frame + red fill, mana/xp bar frame + teal fill, character portrait frame (round, gold ring), skill slot frame (square, ornate), minimap round frame with compass, tab buttons, close X button, item slot grid cell, divider ornament, scroll bar. No text.。\n\n保持纯色 #cccccc 背景。",
+   "resolution": "2K",
+   "aspect_ratio": "16:9",
+   "image2_quality": "medium",
+   "remove_background_enabled": true,
+   "background_color": "#cccccc",
+   "split_components_enabled": true,
+   "output_size": [
+    2048,
+    1152
+   ]
+  },
+  "url": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A23%3A20-workflow-8521494e6e1f49f880d76a90/ui_output.png"
+ },
+ "generation_parameters": {
+  "version": 1,
+  "model": "gpt-image-2.5",
+  "details": [
+   {
+    "key": "mode",
+    "value": "package"
+   },
+   {
+    "key": "template",
+    "value": "hd_retro_rpg"
+   },
+   {
+    "key": "resolution",
+    "value": "2K"
+   },
+   {
+    "key": "aspect_ratio",
+    "value": "16:9"
+   },
+   {
+    "key": "quality",
+    "value": "medium"
+   },
+   {
+    "key": "temperature",
+    "value": 0.0
+   },
+   {
+    "key": "remove_background",
+    "value": "standard"
+   },
+   {
+    "key": "split_components",
+    "value": true
+   },
+   {
+    "key": "reference_count",
+    "value": 0
+   }
+  ]
+ },
+ "user_prompt": null,
+ "outputs": [
+  {
+   "output_key": "primary",
+   "url": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A23%3A20-workflow-8521494e6e1f49f880d76a90/ui_output.png",
+   "media_type": "image",
+   "mime_type": null,
+   "asset_id": null,
+   "thumb_url": null,
+   "width": null,
+   "height": null,
+   "byte_size": null
+  }
+ ],
+ "error": null,
+ "error_code": null,
+ "error_id": null,
+ "diagnostic_url": null,
+ "diagnostic_hint": null,
+ "credit_refund": {
+  "refunded": false,
+  "amount": 0,
+  "reference_id": "job_393e3badc1624900986a7a32f32533c5",
+  "kind": "refund"
+ }
+}

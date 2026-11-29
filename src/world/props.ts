@@ -149,6 +149,7 @@ export function makeLantern(color = '#ff5a3a'): THREE.Group {
   return shadowed(g);
 }
 
+const rockMats = new Map<string, THREE.MeshStandardMaterial>();
 export function makeRock(seed: number, size: number, color: string): THREE.Mesh {
   const geo = new THREE.DodecahedronGeometry(size, 1);
   const pos = geo.attributes.position;
@@ -160,7 +161,9 @@ export function makeRock(seed: number, size: number, color: string): THREE.Mesh 
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true }));
+  let mat = rockMats.get(color);
+  if (!mat) rockMats.set(color, (mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true })));
+  const m = new THREE.Mesh(geo, mat);
   m.castShadow = m.receiveShadow = true;
   return m;
 }

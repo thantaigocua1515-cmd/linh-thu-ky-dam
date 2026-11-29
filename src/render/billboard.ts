@@ -101,16 +101,30 @@ export class Billboard {
     if (Math.abs(dir) < 0.05) return;
     this.facing = Math.sign(dir);
   }
-  /** squash-stretch + hop animation driven by gait phase */
-  animate(dt: number, moving: number, phase: number, flyHeight = 0): void {
+  /** Show frame `t` (seconds) of a looping frame strip at `fps`. */
+  playFrames(frames: SpriteTex[], t: number, fps = 10): void {
+    this.setSprite(frames[Math.floor(t * fps) % frames.length]);
+  }
+  /** Attack anticipation + lunge toward facing; decays over ~0.25s. */
+  lunge(): void { this.lungeT = 1; }
+  lungeT = 0;
+  private moveW = 0;
+  /** Squash-stretch + hop driven by gait phase. `framed` = real walk frames are playing, so procedural bounce is toned down. */
+  animate(dt: number, moving: number, phase: number, flyHeight = 0, framed = false): void {
     const target = this.facing * this.width;
     this.mesh.scale.x += (target - this.mesh.scale.x) * Math.min(1, dt * 14);
-    const hop = moving > 0.05 ? Math.abs(Math.sin(phase)) * 0.18 * this.height * 0.35 : 0;
-    const breathe = Math.sin(phase * 0.35 + 1) * 0.025;
-    const squash = moving > 0.05 ? Math.cos(phase * 2) * 0.05 : breathe;
-    this.mesh.scale.y = this.height * (1 + squash);
+    this.moveW += ((moving > 0.05 ? 1 : 0) - this.moveW) * Math.min(1, dt * 8);
+    const w = this.moveW * (framed ? 0.35 : 1);
+    const hop = Math.abs(Math.sin(phase)) * 0.063 * this.height * w;
+    const breathe = Math.sin(phase * 0.35 + 1) * 0.025 * (1 - this.moveW);
+    const squash = Math.cos(phase * 2) * 0.05 * w + breathe;
+    this.lungeT = Math.max(0, this.lungeT - dt * 4);
+    const l = this.lungeT, wind = l > 0.75 ? (1 - l) * 4 : l / 0.75;
+    const punch = l > 0.75 ? -wind * 0.12 : wind * 0.22;
+    this.mesh.scale.y = this.height * (1 + squash - (l > 0.75 ? wind * 0.08 : -wind * 0.06));
+    this.mesh.position.x = punch * this.width * Math.sign(this.facing);
     this.mesh.position.y = hop + flyHeight + (flyHeight > 0 ? Math.sin(phase * 0.5) * 0.15 : 0);
-    this.mesh.rotation.z = moving > 0.05 ? Math.sin(phase) * 0.06 * this.facing : 0;
+    this.mesh.rotation.z = Math.sin(phase) * 0.06 * this.facing * w - punch * 0.25 * this.facing;
     this.u.uFlash.value = Math.max(0, this.u.uFlash.value - dt * 5);
   }
   dispose(): void {

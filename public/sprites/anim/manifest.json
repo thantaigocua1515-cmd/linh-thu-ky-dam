@@ -1,0 +1,38 @@
+{
+ "boss_lua": {
+  "file": "boss_lua.png",
+  "frames": 8,
+  "w": 134,
+  "h": 128
+ },
+ "docdiep": {
+  "file": "docdiep.png",
+  "frames": 8,
+  "w": 86,
+  "h": 78
+ },
+ "hoatuoc": {
+  "file": "hoatuoc.png",
+  "frames": 8,
+  "w": 69,
+  "h": 66
+ },
+ "linhdang": {
+  "file": "linhdang.png",
+  "frames": 8,
+  "w": 60,
+  "h": 66
+ },
+ "linhho": {
+  "file": "linhho.png",
+  "frames": 8,
+  "w": 94,
+  "h": 83
+ },
+ "loiung": {
+  "file": "loiung.png",
+  "frames": 8,
+  "w": 102,
+  "h": 102
+ }
+}

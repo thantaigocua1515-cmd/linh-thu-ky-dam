@@ -1,7 +1,7 @@
 import './styles.css';
 if (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touchdev');
 import { Game } from './game/Game';
-import { loadSprite } from './render/sprites';
+import { loadAnims, loadSprite } from './render/sprites';
 import { SPECIES } from './data/species';
 import { HERO_DIRS } from './game/Hero';
 import { loadSave, newSave, writeSave, type Save } from './state/save';
@@ -26,7 +26,7 @@ async function preload(): Promise<void> {
   for (const hk of ['hero_nam', 'hero_nu']) for (const d of HERO_DIRS) keys.push([`${hk}/${d}`, `${hk}/${d}.png`]);
   for (const t of ['t_bamboo', 't_maple', 't_swamp', 't_mushroom', 't_volcano', 't_bush', 'npc_thuongnhan', 'npc_truonglao', 'egg']) keys.push([t, t + '.png']);
   let done = 0;
-  await Promise.all(keys.map(([k, p]) => loadSprite(k, p).then(() => { done++; bar.style.width = ((done / keys.length) * 100).toFixed(0) + '%'; })));
+  await Promise.all([loadAnims(), ...keys.map(([k, p]) => loadSprite(k, p).then(() => { done++; bar.style.width = ((done / keys.length) * 100).toFixed(0) + '%'; }))]);
 }
 
 function start(save: Save): void {

@@ -6,3 +6,4 @@ artifacts/
 .DS_Store
 art/raw/test*
 .vercel
+__pycache__/

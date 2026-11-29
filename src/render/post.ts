@@ -37,8 +37,8 @@ export class Post {
   readonly bloom: UnrealBloomPass;
   readonly finish: ShaderPass;
   enabled = true;
-  constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, samples = 2) {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.55, 0.92);
@@ -50,7 +50,7 @@ export class Post {
   setSize(w: number, h: number, pr: number): void {
     this.composer.setPixelRatio(pr);
     this.composer.setSize(w, h);
-    this.bloom.resolution.set(w * pr * 0.5, h * pr * 0.5);
+    this.bloom.resolution.set(w * pr * 0.35, h * pr * 0.35);
     (this.finish.uniforms.uRes.value as THREE.Vector2).set(w * pr, h * pr);
   }
   render(dt: number, scene: THREE.Scene, camera: THREE.Camera): void {

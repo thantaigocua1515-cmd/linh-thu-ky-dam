@@ -1,0 +1,316 @@
+{
+ "job_id": "job_61139f1f29744017961366bf59ab9648",
+ "job_type": "workflow",
+ "status": "success",
+ "stage": "completed",
+ "timing": {
+  "created_at": "2026-11-29T12:24:57.983422Z",
+  "started_at": "2026-11-29T12:24:58.035456Z",
+  "finished_at": "2026-11-29T12:25:33.129739Z",
+  "observed_at": "2026-11-29T12:25:38.102657Z"
+ },
+ "next_poll_after_seconds": 0,
+ "animation_type": null,
+ "queue": {
+  "position": 0,
+  "estimated_wait_seconds": 0
+ },
+ "progress": {
+  "label": "已完成",
+  "percent": 100
+ },
+ "result": {
+  "job_name": "122458_cca7d101a3ae42a7b606f32121fedd93_general_ui_gen_Game_UI_icon_set_sheet_for_East_Asian_fantasy_spirit_beast_tamin",
+  "output_path": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A25%3A31-workflow-4cf2fc06bffb43a09819981a/ui_output.png",
+  "component_split": {
+   "enabled": true,
+   "alpha_threshold": 16,
+   "connectivity": 4,
+   "min_component_size": 16,
+   "bbox_padding": 8,
+   "image_size": [
+    2048,
+    1152
+   ],
+   "component_count": 24,
+   "components": [
+    {
+     "bbox": [
+      702,
+      16,
+      987,
+      279
+     ]
+    },
+    {
+     "bbox": [
+      1413,
+      18,
+      1669,
+      284
+     ]
+    },
+    {
+     "bbox": [
+      386,
+      20,
+      625,
+      284
+     ]
+    },
+    {
+     "bbox": [
+      1720,
+      25,
+      2016,
+      274
+     ]
+    },
+    {
+     "bbox": [
+      1057,
+      32,
+      1336,
+      282
+     ]
+    },
+    {
+     "bbox": [
+      46,
+      34,
+      318,
+      268
+     ]
+    },
+    {
+     "bbox": [
+      673,
+      283,
+      1000,
+      581
+     ]
+    },
+    {
+     "bbox": [
+      1413,
+      291,
+      1653,
+      577
+     ]
+    },
+    {
+     "bbox": [
+      40,
+      294,
+      360,
+      574
+     ]
+    },
+    {
+     "bbox": [
+      1732,
+      296,
+      1989,
+      572
+     ]
+    },
+    {
+     "bbox": [
+      386,
+      305,
+      647,
+      559
+     ]
+    },
+    {
+     "bbox": [
+      1045,
+      306,
+      1345,
+      563
+     ]
+    },
+    {
+     "bbox": [
+      1049,
+      568,
+      1310,
+      847
+     ]
+    },
+    {
+     "bbox": [
+      1735,
+      569,
+      1991,
+      840
+     ]
+    },
+    {
+     "bbox": [
+      365,
+      574,
+      659,
+      845
+     ]
+    },
+    {
+     "bbox": [
+      34,
+      584,
+      311,
+      852
+     ]
+    },
+    {
+     "bbox": [
+      709,
+      580,
+      974,
+      839
+     ]
+    },
+    {
+     "bbox": [
+      1386,
+      581,
+      1672,
+      848
+     ]
+    },
+    {
+     "bbox": [
+      698,
+      834,
+      990,
+      1127
+     ]
+    },
+    {
+     "bbox": [
+      1706,
+      834,
+      2021,
+      1137
+     ]
+    },
+    {
+     "bbox": [
+      32,
+      850,
+      325,
+      1127
+     ]
+    },
+    {
+     "bbox": [
+      1024,
+      842,
+      1346,
+      1121
+     ]
+    },
+    {
+     "bbox": [
+      1399,
+      848,
+      1663,
+      1120
+     ]
+    },
+    {
+     "bbox": [
+      383,
+      850,
+      638,
+      1126
+     ]
+    }
+   ]
+  },
+  "metadata": {
+   "workflow_id": "general_ui_gen",
+   "template_id": "hd_retro_rpg",
+   "raw_prompt": "Game UI icon set sheet for East-Asian fantasy spirit-beast taming online RPG. Each icon is a separate painted item on transparent background with generous spacing, 4 rows x 6 columns, consistent lighting from top-left, gold trim accents, rich saturated colors, high detail, no text, no frames: 1 gold coin stack with square hole, 2 yellow paper talisman with red seal, 3 glowing pink spirit fruit (peach), 4 speckled spirit egg, 5 beast paw print emblem, 6 rolled map scroll, 7 bestiary book with jade clasp, 8 golden gear settings, 9 curved sword, 10 saddle (mount), 11 healing gourd potion, 12 capture net/orb, 13 metal element (silver blade crystal), 14 wood element (green leaf sprout), 15 water element (blue droplet wave), 16 fire element (flame), 17 earth element (brown rock mountain), 18 thunder element (purple lightning), 19 wind element (cyan swirl), 20 poison element (green skull bubble), 21 light element (golden sun radiance), 22 marketplace stall lantern, 23 crossed swords arena, 24 pagoda sanctuary house.",
+   "final_prompt": "生成一套 UI Sprites，不要生成多余的文字。\n\n用户的额外要求：Game UI icon set sheet for East-Asian fantasy spirit-beast taming online RPG. 4 rows x 6 columns grid of separate painted item icons on transparent background with generous spacing, consistent top-left lighting, gold trim accents, rich saturated colors, high detail, no text, no frames. Includes 24 specific icons: 1 gold coin stack with square hole, 2 yellow paper talisman with red seal, 3 glowing pink spirit peach fruit, 4 speckled spirit egg, 5 beast paw print emblem, 6 rolled map scroll, 7 bestiary book with jade clasp, 8 golden gear settings, 9 curved sword, 10 mount saddle, 11 healing gourd potion, 12 capture net/orb, 13 metal element (silver blade crystal), 14 wood element (green leaf sprout), 15 water element (blue droplet wave), 16 fire element (flame), 17 earth element (brown rock mountain), 18 thunder element (purple lightning), 19 wind element (cyan swirl), 20 poison element (green skull bubble), 21 light element (golden sun radiance), 22 marketplace stall lantern, 23 crossed swords arena, 24 pagoda sanctuary house.。\n\n保持纯色 #cccccc 背景。",
+   "resolution": "2K",
+   "aspect_ratio": "16:9",
+   "image2_quality": "medium",
+   "remove_background_enabled": true,
+   "background_color": "#cccccc",
+   "split_components_enabled": true,
+   "output_size": [
+    2048,
+    1152
+   ]
+  },
+  "url": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A25%3A31-workflow-4cf2fc06bffb43a09819981a/ui_output.png"
+ },
+ "generation_parameters": {
+  "version": 1,
+  "model": "gpt-image-2.5",
+  "details": [
+   {
+    "key": "mode",
+    "value": "package"
+   },
+   {
+    "key": "template",
+    "value": "hd_retro_rpg"
+   },
+   {
+    "key": "resolution",
+    "value": "2K"
+   },
+   {
+    "key": "aspect_ratio",
+    "value": "16:9"
+   },
+   {
+    "key": "quality",
+    "value": "medium"
+   },
+   {
+    "key": "temperature",
+    "value": 0.0
+   },
+   {
+    "key": "remove_background",
+    "value": "standard"
+   },
+   {
+    "key": "split_components",
+    "value": true
+   },
+   {
+    "key": "reference_count",
+    "value": 0
+   }
+  ]
+ },
+ "user_prompt": null,
+ "outputs": [
+  {
+   "output_key": "primary",
+   "url": "https://media.meowa.ai/public/general-ui-gen/output/2026-11-29/12%3A25%3A31-workflow-4cf2fc06bffb43a09819981a/ui_output.png",
+   "media_type": "image",
+   "mime_type": null,
+   "asset_id": null,
+   "thumb_url": null,
+   "width": null,
+   "height": null,
+   "byte_size": null
+  }
+ ],
+ "error": null,
+ "error_code": null,
+ "error_id": null,
+ "diagnostic_url": null,
+ "diagnostic_hint": null,
+ "credit_refund": {
+  "refunded": false,
+  "amount": 0,
+  "reference_id": "job_61139f1f29744017961366bf59ab9648",
+  "kind": "refund"
+ }
+}

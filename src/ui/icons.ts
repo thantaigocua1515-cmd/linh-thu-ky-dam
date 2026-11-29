@@ -1,17 +1,22 @@
-/* Hand-drawn SVG glyphs for HUD (jade/gold palette). */
-const g = (body: string, vb = '0 0 32 32') => `<svg viewBox="${vb}" class="ico" aria-hidden="true"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c2"/><stop offset=".5" stop-color="#e8b64c"/><stop offset="1" stop-color="#9a6418"/></linearGradient><linearGradient id="jd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9ffe6"/><stop offset="1" stop-color="#1b8f72"/></linearGradient></defs>${body}</svg>`;
+/* Painted UI icons generated with Meowa (art/meowa/ui/icons1), cut by art/tools/extract_ui.py. */
+const UI = import.meta.env.BASE_URL + 'ui/';
+const g = (k: string) => `<img class="ico" src="${UI}${k}.webp" alt="" draggable="false">`;
 export const ICON = {
-  gold: g('<circle cx="16" cy="16" r="12" fill="url(#gd)" stroke="#5a3a10" stroke-width="2"/><rect x="12" y="12" width="8" height="8" fill="none" stroke="#7a4a12" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="#fff8" />'),
-  talisman: g('<path d="M9 3h14v26l-7-4-7 4z" fill="#f6e2a8" stroke="#6a3c10" stroke-width="2"/><path d="M12 8h8M16 8v14M12 13l8 4M20 13l-8 4" stroke="#c0281e" stroke-width="2" fill="none"/>'),
-  fruit: g('<circle cx="16" cy="18" r="10" fill="#ff6a7a" stroke="#6a1020" stroke-width="2"/><path d="M16 8c0-3 3-5 6-5-1 3-3 5-6 5z" fill="#5ee07a" stroke="#1a5a28" stroke-width="1.5"/><circle cx="12" cy="15" r="2.5" fill="#fff9"/>'),
-  egg: g('<path d="M16 3c6 0 10 10 10 16a10 10 0 0 1-20 0C6 13 10 3 16 3z" fill="#fff1d6" stroke="#6a4a20" stroke-width="2"/><path d="M8 18l4-3 4 3 4-3 4 3" stroke="#e08a3a" stroke-width="2" fill="none"/>'),
-  beasts: g('<path d="M6 26c0-8 4-12 10-12s10 4 10 12z" fill="url(#jd)" stroke="#0b3a2e" stroke-width="2"/><circle cx="16" cy="10" r="6" fill="url(#jd)" stroke="#0b3a2e" stroke-width="2"/><path d="M11 6l-2-4 4 2M21 6l2-4-4 2" stroke="#0b3a2e" stroke-width="2" fill="#7fe3c4"/>'),
-  map: g('<path d="M4 7l8-3 8 3 8-3v21l-8 3-8-3-8 3z" fill="#f3e0b0" stroke="#5a3a10" stroke-width="2"/><path d="M12 4v21M20 7v21" stroke="#5a3a10" stroke-width="1.5"/><path d="M7 18c3-1 4-5 8-4s6 3 10 0" stroke="#c0281e" stroke-width="2" stroke-dasharray="2 2" fill="none"/>'),
-  dex: g('<rect x="5" y="4" width="22" height="24" rx="3" fill="#6a2a1a" stroke="#2a0a04" stroke-width="2"/><rect x="8" y="7" width="16" height="18" fill="#f3e0b0"/><circle cx="16" cy="15" r="4" fill="none" stroke="#1b8f72" stroke-width="2"/><path d="M11 22h10" stroke="#5a3a10" stroke-width="2"/>'),
-  cog: g('<circle cx="16" cy="16" r="5" fill="none" stroke="#3a2a10" stroke-width="3"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3.5 3.5M21.5 21.5L25 25M25 7l-3.5 3.5M10.5 21.5L7 25" stroke="url(#gd)" stroke-width="4" stroke-linecap="round"/>'),
-  sword: g('<path d="M24 3l5 0 0 5-14 14-5-5z" fill="#e9f4ff" stroke="#24324a" stroke-width="2"/><path d="M8 18l6 6M5 27l5-5" stroke="#9a6418" stroke-width="3" stroke-linecap="round"/>'),
-  mount: g('<path d="M4 22c2-7 8-10 14-10l4-6 2 7c3 1 4 4 4 9z" fill="url(#gd)" stroke="#5a3a10" stroke-width="2"/><path d="M8 22v5M24 22v5" stroke="#5a3a10" stroke-width="3"/>'),
-  home: g('<path d="M3 15L16 4l13 11" fill="none" stroke="#c0281e" stroke-width="3"/><path d="M7 14v13h18V14" fill="#f3e0b0" stroke="#5a3a10" stroke-width="2"/><rect x="13" y="19" width="6" height="8" fill="#6a2a1a"/>'),
-  swords: g('<path d="M5 5l16 16M27 5L11 21" stroke="#e9f4ff" stroke-width="3.5" stroke-linecap="round"/><path d="M19 23l4 4M13 23l-4 4" stroke="url(#gd)" stroke-width="4" stroke-linecap="round"/>'),
-  market: g('<path d="M4 12l3-7h18l3 7z" fill="#c0281e" stroke="#4a0a04" stroke-width="2"/><path d="M6 12v15h20V12" fill="#f3e0b0" stroke="#5a3a10" stroke-width="2"/><circle cx="16" cy="20" r="3.5" fill="url(#gd)" stroke="#5a3a10"/>'),
+  gold: g('gold'),
+  talisman: g('talisman'),
+  fruit: g('fruit'),
+  egg: g('egg'),
+  beasts: g('beasts'),
+  map: g('map'),
+  dex: g('dex'),
+  cog: g('cog'),
+  sword: g('sword'),
+  mount: g('mount'),
+  home: g('home'),
+  swords: g('swords'),
+  market: g('market'),
+  heal: g('heal'),
+  capture: g('capture'),
 };
+const EL_FILE: Record<string, string> = { Kim: 'kim', 'Mộc': 'moc', 'Thủy': 'thuy', 'Hỏa': 'hoa', 'Thổ': 'tho', 'Lôi': 'loi', Phong: 'phong', 'Độc': 'doc', Quang: 'quang' };
+export const elIcon = (el: string): string => g('el_' + (EL_FILE[el] ?? 'kim'));

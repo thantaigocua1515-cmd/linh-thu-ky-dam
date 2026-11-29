@@ -71,6 +71,30 @@ export function sprite(key: string): SpriteTex {
 }
 export const hasSprite = (key: string): boolean => cache.has(key);
 
+const anims = new Map<string, SpriteTex[]>();
+interface AnimEntry { file: string; frames: number; w: number; h: number }
+
+/** Load Meowa-generated frame strips listed in sprites/anim/manifest.json; missing manifest just means static sprites. */
+export async function loadAnims(): Promise<void> {
+  let man: Record<string, AnimEntry>;
+  try { man = await (await fetch(BASE + 'anim/manifest.json')).json(); } catch { return; }
+  await Promise.all(Object.entries(man).map(([key, e]) => new Promise<void>((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const frames: SpriteTex[] = [];
+      for (let i = 0; i < e.frames; i++) {
+        const c = document.createElement('canvas'); c.width = e.w; c.height = e.h;
+        c.getContext('2d')!.drawImage(img, i * e.w, 0, e.w, e.h, 0, 0, e.w, e.h);
+        frames.push(make(c));
+      }
+      anims.set(key, frames); res();
+    };
+    img.onerror = () => res();
+    img.src = BASE + 'anim/' + e.file;
+  })));
+}
+export const anim = (key: string): SpriteTex[] | undefined => anims.get(key);
+
 /** Small pixel-noise tile used to give terrain and props a hand-painted texel grain. */
 export function noiseTexture(size: number, seed: number, base: [number, number, number], vari: number): THREE.Texture {
   const c = document.createElement('canvas');
