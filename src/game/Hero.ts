@@ -28,7 +28,7 @@ export class Hero {
   get height(): number { return this.bb.height + this.riding; }
   setLevel(l: number): void { this.st = { hp: 150 + l * 24, atk: 11 + l * 2.4, def: 9 + l * 1.3, spd: 6.4, crit: 0.06 }; }
   setHp(v: number): void { this.hp = Math.max(0, Math.min(this.st.hp, v)); }
-  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); this.atkT = 0.4; if (Math.abs(dx) > 0.05) this.dir = dx > 0 ? 0 : 4; }
+  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.push = Math.sign(dx); this.bb.lunge(); this.atkT = 0.4; if (Math.abs(dx) > 0.05) this.dir = dx > 0 ? 0 : 4; }
   flash(): void { this.bb.u.uFlash.value = 1; }
   face(dx: number, dz: number): void {
     if (Math.hypot(dx, dz) < 0.05) return;
@@ -42,8 +42,8 @@ export class Hero {
     this.atkT = Math.max(0, this.atkT - dt);
     const f = this.frames;
     if (f) {
-      const view = VIEW[this.dir], set = f[view];
-      this.bb.facing = view === 'side' ? (this.dir >= 3 && this.dir <= 5 ? -1 : 1) : 1;
+      const view = VIEW[this.dir], dirSet = f[DIRS[this.dir] as 'south'], set = (dirSet ?? f[view])!;
+      this.bb.facing = dirSet || view !== 'side' ? 1 : this.dir >= 3 && this.dir <= 5 ? -1 : 1;
       this.walkT += dt * (walking ? Math.min(1.5, 0.55 + moving / 9) : 0.5);
       if (this.atkT > 0) this.bb.setSprite(set.atk[Math.min(set.atk.length - 1, Math.floor((1 - this.atkT / 0.4) * set.atk.length))]);
       else this.bb.playFrames(walking ? set.move : set.idle, this.walkT, walking ? 12 : 5);

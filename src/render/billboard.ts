@@ -83,6 +83,8 @@ export class Billboard {
   height: number;
   width: number;
   facing = 1;
+  /** Lunge direction override for directional sprites that never mirror (0 = use facing). */
+  push = 0;
   /** Empty rows below the feet, as a fraction of height. */
   foot = 0;
   constructor(st: SpriteTex, height: number, opts: { outline?: boolean; glow?: string; emissive?: number } = {}) {
@@ -139,9 +141,10 @@ export class Billboard {
     const l = this.lungeT, wind = l > 0.75 ? (1 - l) * 4 : l / 0.75;
     const punch = l > 0.75 ? -wind * 0.12 : wind * 0.22;
     this.mesh.scale.y = this.height * (1 + squash - (l > 0.75 ? wind * 0.08 : -wind * 0.06));
-    this.mesh.position.x = punch * this.width * Math.sign(this.facing);
+    const sg = this.push || Math.sign(this.facing);
+    this.mesh.position.x = punch * this.width * sg;
     this.mesh.position.y = -this.foot * this.height + hop + flyHeight + (flyHeight > 0 ? Math.sin(phase * 0.5) * 0.15 : 0);
-    this.mesh.rotation.z = Math.sin(phase) * 0.06 * this.facing * w - punch * 0.25 * this.facing;
+    this.mesh.rotation.z = Math.sin(phase) * 0.06 * this.facing * w - punch * 0.25 * sg;
     this.u.uFlash.value = Math.max(0, this.u.uFlash.value - dt * 5);
   }
   dispose(): void {
