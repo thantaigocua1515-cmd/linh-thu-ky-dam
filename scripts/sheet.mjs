@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const [, , q = '', out = 'artifacts/sheet.png', z = '3'] = process.argv;
+const b = await chromium.launch({ channel: 'chromium' });
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+p.on('console', (m) => console.log('console:', m.text()));
+p.on('pageerror', (e) => console.log('pageerror:', e.message));
+await p.goto(`http://127.0.0.1:5180/art.html?z=${z}&${q}`);
+await p.waitForFunction(() => window.done, null, { timeout: 120000 });
+await p.screenshot({ path: out, fullPage: true });
+console.log(await p.evaluate(() => [...document.querySelectorAll('.row')].map((r) => r.firstChild.textContent).join(' | ')));
+await b.close();

@@ -1176,7 +1176,9 @@ export class Game implements GameApi {
     for (const a of this.wilds) sync(a);
     for (const a of this.enemies) sync(a);
     for (const a of this.fighters) if (a) sync(a);
-    if (this.mountA) { sync(this.mountA); this.mountA.bb.root.position.z += this.riding ? -0.05 : 0; }
+    const rideNow = this.riding && !!this.mountA && !this.mountA.dead;
+    if (this.mountA && !!this.mountA.ride !== rideNow && !this.mountA.setRider(rideNow ? this.hero.key : null) && rideNow) this.riding = false;
+    if (this.mountA) { if (rideNow && this.hero.atkT > 0.36) this.mountA.bb.lunge(); sync(this.mountA); }
     for (const a of this.sanctA) {
       a.wanderT -= dt;
       if (a.wanderT <= 0) { a.wanderT = 2 + this.rnd() * 4; a.wanderTo.set(SANCT_BOX.x0 + 1 + this.rnd() * (SANCT_BOX.x1 - SANCT_BOX.x0 - 2), 0, SANCT_BOX.z0 + 1 + this.rnd() * (SANCT_BOX.z1 - SANCT_BOX.z0 - 2)); }
@@ -1188,8 +1190,9 @@ export class Game implements GameApi {
     for (const n of this.npcs) n.animate(dt, 0, this.elapsed * 2);
     const h = this.hero;
     h.sync(dt, this.groundY(h.pos.x, h.pos.z));
-    h.bb.root.position.z += this.riding ? 0.05 : 0;
-    if (h.invuln > 0 && h.invuln < 100) h.bb.mesh.visible = Math.floor(this.elapsed * 12) % 2 === 0; else h.bb.mesh.visible = true;
+    const blink = h.invuln > 0 && h.invuln < 100 ? Math.floor(this.elapsed * 12) % 2 === 0 : true;
+    h.bb.mesh.visible = blink && !this.mountA?.ride;
+    if (this.mountA?.ride) this.mountA.bb.mesh.visible = blink;
     const ht = this.heroTarget as Actor | null;
     if (ht && !ht.dead && this.mode !== 'duel') { this.targetRing.visible = true; this.targetRing.position.set(ht.pos.x, this.groundY(ht.pos.x, ht.pos.z) + 0.06, ht.pos.z); const s = ht.radius * 1.8 * (1 + Math.sin(this.elapsed * 6) * 0.06); this.targetRing.scale.setScalar(s); } else this.targetRing.visible = false;
     if (this.hero.hp <= 0 && !this.hero.dead && this.mode !== 'duel') { this.hero.dead = true; this.heroDown(); }
@@ -1215,6 +1218,7 @@ export class Game implements GameApi {
       game: this,
       state: () => ({ mode: this.mode, x: +this.hero.pos.x.toFixed(2), z: +this.hero.pos.z.toFixed(2), hp: Math.round(this.hero.hp), lvl: this.save.lvl, gold: this.save.gold, beasts: this.save.beasts.length, wilds: this.wilds.filter((w) => !w.dead).length, enemies: this.enemies.filter((e) => !e.dead).length, riding: this.riding, wave: this.wave, fps: Math.round(this.fps), calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles }),
       tp: (x: number, z: number) => { this.hero.pos.set(x, 0, z); this.snapTeam(); },
+      ride: (id: string) => { const b = makeBeast(id, 10, this.rnd); this.save.beasts.push(b); this.setMount(b.uid); if (this.save.mount === b.uid) this.toggleRide(); return this.riding; },
       setTime: (t: number) => { this.time = t; },
       dungeon: (k: DKey) => this.startDungeon(k),
       duel: () => this.startDuel(null),

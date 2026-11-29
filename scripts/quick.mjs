@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const [, , out = 'artifacts/shots/quick.png', js = ''] = process.argv;
+const b = await chromium.launch({ channel: 'chromium' });
+const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+const errs = [];
+p.on('pageerror', (e) => errs.push(e.message));
+p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 300)); });
+await p.goto('http://127.0.0.1:5180/?autostart');
+await p.waitForFunction(() => window.__ltkd, null, { timeout: 120000 });
+await p.waitForTimeout(2500);
+if (js) console.log(await p.evaluate(js));
+await p.waitForTimeout(1500);
+await p.screenshot({ path: out });
+console.log(JSON.stringify(await p.evaluate(() => window.__ltkd.state())));
+console.log('errors', errs.slice(0, 8));
+await b.close();

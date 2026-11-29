@@ -1,3 +1,4 @@
+import { spriteURL } from '../render/sprites';
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '', attrs: Record<string, string> = {}): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -16,5 +17,5 @@ export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '
 export const fmt = (n: number): string => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
 export function portrait(sp: string, shiny = false, hue = 0, size = 56): string {
   const f = shiny ? `filter:hue-rotate(${Math.round((hue + 0.5) * 360)}deg) saturate(1.3) drop-shadow(0 0 6px #fff)` : '';
-  return `<span class="por${shiny ? ' shiny' : ''}" style="width:${size}px;height:${size}px"><img src="${import.meta.env.BASE_URL}sprites/${sp}.png" alt="" style="${f}" onerror="this.style.visibility='hidden'"></span>`;
+  return `<span class="por${shiny ? ' shiny' : ''}" style="width:${size}px;height:${size}px"><img src="${spriteURL(sp)}" alt="" style="${f}" onerror="this.style.visibility='hidden'"></span>`;
 }

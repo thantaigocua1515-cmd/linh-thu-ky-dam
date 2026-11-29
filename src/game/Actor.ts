@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Billboard, SPRITE_TILT } from '../render/billboard';
-import { anim, sprite, type SpriteTex } from '../render/sprites';
+import { beastFrames, rideTex, sprite, type ModeFrames, type RideTex } from '../render/sprites';
 import { type Beast, stats, beastName } from '../data/beast';
 import { SPECIES_BY_ID, ELEMENT_COLOR, type Species, type Stats, type Element } from '../data/species';
 
@@ -36,7 +36,11 @@ export class Actor {
   wanderT = 0; readonly wanderTo = new THREE.Vector3();
   poison = 0; slow = 0; shield = 0; stun = 0; buff = 0; hurtT = 0;
   aggro = false; isBoss = false; fly: number;
-  readonly frames: SpriteTex[] | undefined;
+  readonly frames: ModeFrames | undefined;
+  /** Rider composite currently shown (only for rideable species). */
+  ride: RideTex | null = null;
+  atkT = 0;
+  private readonly baseH: number;
   private readonly bar: THREE.Mesh;
   private readonly barU: { value: number };
   private readonly label: THREE.Mesh;
@@ -49,8 +53,9 @@ export class Actor {
     this.hp = this.st.hp;
     this.fly = this.sp.fly ? 0.55 * this.sp.size : 0;
     const glow = beast.shiny ? '#ffffff' : ELEMENT_COLOR[this.sp.element];
-    this.frames = anim(beast.sp);
-    this.bb = new Billboard(this.frames?.[0] ?? sprite(beast.sp), this.sp.size * scale, { outline: true, glow });
+    this.frames = beastFrames(beast.sp);
+    this.baseH = this.sp.size * scale * 1.3;
+    this.bb = new Billboard(this.frames?.idle[0] ?? sprite(beast.sp), this.baseH, { outline: true, glow });
     this.phase = [...beast.uid].reduce((a, c) => a + c.charCodeAt(0), 0) % 10;
     this.bb.u.uHue.value = beast.shiny ? beast.hue + 0.5 : 0;
     this.bb.u.uShiny.value = beast.shiny ? 1 : 0;
@@ -83,7 +88,13 @@ export class Actor {
   get element(): Element { return this.sp.element; }
   get passive(): string { return this.beast.passive; }
   get height(): number { return this.bb.height + this.fly; }
-  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); }
+  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); this.atkT = 0.42; }
+  /** Show or remove the hero riding on this beast. Non-rideable species always return false. */
+  setRider(heroKey: string | null): boolean {
+    this.ride = heroKey ? rideTex(this.beast.sp, heroKey) ?? null : null;
+    this.bb.setHeight(this.baseH * (this.ride?.hScale ?? 1));
+    return !!this.ride;
+  }
   flash(): void { this.bb.u.uFlash.value = 1; this.hurtT = 0.12; }
   get radius(): number { return 0.35 + this.sp.size * 0.22; }
   get alive(): boolean { return !this.dead; }
@@ -95,14 +106,18 @@ export class Actor {
     this.phase += dt * (3 + moving * 2.2);
     this.bb.setFacing(this.vel.x);
     const frames = this.frames;
+    this.atkT = Math.max(0, this.atkT - dt);
     if (frames) {
-      const fly = this.fly > 0;
-      if (fly || moving > 0.3) this.animT += dt * (fly ? 0.8 + moving / 12 : Math.min(1.5, 0.5 + moving / (this.st.spd || 6)));
-      else this.animT = 0;
-      this.bb.playFrames(frames, this.animT, this.isBoss ? 8 : 11);
+      const fly = this.fly > 0, go = fly || moving > 0.3;
+      const rate = go ? (fly ? 0.8 + moving / 12 : Math.min(1.6, 0.45 + moving / (this.st.spd || 6))) : 0.55;
+      this.animT += dt * rate;
+      const set = this.ride ?? frames;
+      if (this.atkT > 0 && !this.ride) {
+        const a = frames.atk; this.bb.setSprite(a[Math.min(a.length - 1, Math.floor((1 - this.atkT / 0.42) * a.length))]);
+      } else this.bb.playFrames(go ? set.move : set.idle, this.animT, go ? (this.isBoss ? 9 : 12) : 6);
     }
     this.bb.root.position.set(this.pos.x, ground, this.pos.z);
-    this.bb.animate(dt, moving, this.phase, this.fly, !!frames);
+    this.bb.animate(dt, this.ride ? 0 : moving, this.phase, this.fly, !!frames);
     this.barU.value = this.hp / this.st.hp;
     (this.shadowDisc.material as THREE.MeshBasicMaterial).opacity = this.fly > 0 ? 0.22 : 0.3;
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Billboard } from '../render/billboard';
-import { anim, sprite } from '../render/sprites';
+import { heroFrames, sprite, type HeroFrames } from '../render/sprites';
 import type { Stats, Element } from '../data/species';
 import type { Side } from './Actor';
 
@@ -17,7 +17,10 @@ export class Hero {
   readonly radius = 0.45;
   walkT = 0;
   phase = 0; dir = 2; riding = 0; atkCd = 0; invuln = 0;
-  constructor(private readonly key: string) {
+  atkT = 0;
+  private readonly frames: HeroFrames | undefined;
+  constructor(readonly key: string) {
+    this.frames = heroFrames(key);
     this.bb = new Billboard(sprite(key + '/south'), 1.75, { outline: true, glow: '#ffe9a8' });
     this.bb.u.uGlowAmt.value = 0.35;
   }
@@ -25,7 +28,7 @@ export class Hero {
   get height(): number { return this.bb.height + this.riding; }
   setLevel(l: number): void { this.st = { hp: 150 + l * 24, atk: 11 + l * 2.4, def: 9 + l * 1.3, spd: 6.4, crit: 0.06 }; }
   setHp(v: number): void { this.hp = Math.max(0, Math.min(this.st.hp, v)); }
-  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); }
+  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); this.atkT = 0.4; if (Math.abs(dx) > 0.05) this.dir = dx > 0 ? 0 : 4; }
   flash(): void { this.bb.u.uFlash.value = 1; }
   face(dx: number, dz: number): void {
     if (Math.hypot(dx, dz) < 0.05) return;
@@ -36,22 +39,23 @@ export class Hero {
     const moving = Math.hypot(this.vel.x, this.vel.z);
     this.phase += dt * (4 + moving * 1.6);
     const walking = moving > 0.3 && this.riding <= 0;
-    const ak = walking ? WALK_ANIM[this.dir] : null;
-    const frames = ak ? anim(this.key + '/' + ak[0]) : undefined;
-    if (frames && ak) {
-      this.walkT += dt * Math.min(1.4, 0.55 + moving / 9);
-      this.bb.facing = ak[1];
-      this.bb.playFrames(frames, this.walkT, 11);
+    this.atkT = Math.max(0, this.atkT - dt);
+    const f = this.frames;
+    if (f) {
+      const view = VIEW[this.dir], set = f[view];
+      this.bb.facing = view === 'side' ? (this.dir >= 3 && this.dir <= 5 ? -1 : 1) : 1;
+      this.walkT += dt * (walking ? Math.min(1.5, 0.55 + moving / 9) : 0.5);
+      if (this.atkT > 0) this.bb.setSprite(set.atk[Math.min(set.atk.length - 1, Math.floor((1 - this.atkT / 0.4) * set.atk.length))]);
+      else this.bb.playFrames(walking ? set.move : set.idle, this.walkT, walking ? 12 : 5);
     } else {
-      this.walkT = 0;
       this.bb.facing = 1;
       this.bb.setSprite(sprite(this.key + '/' + DIRS[this.dir]));
     }
     this.bb.root.position.set(this.pos.x, ground, this.pos.z);
-    this.bb.animate(dt, this.riding > 0 ? 0 : moving, this.phase, this.riding, !!frames);
+    this.bb.animate(dt, this.riding > 0 ? 0 : moving, this.phase, this.riding, !!f);
     this.invuln = Math.max(0, this.invuln - dt);
   }
 }
 export const HERO_DIRS = DIRS;
-/** Direction index -> [walk strip, facing]; west-side directions mirror the east strip. */
-const WALK_ANIM: [string, number][] = [['east', 1], ['east', 1], ['south', 1], ['east', -1], ['east', -1], ['east', -1], ['north', 1], ['east', 1]];
+/** Direction index (E, SE, S, SW, W, NW, N, NE) -> painted view; west side mirrors. */
+const VIEW = ['side', 'side', 'front', 'side', 'side', 'side', 'back', 'side'] as const;

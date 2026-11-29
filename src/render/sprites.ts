@@ -1,6 +1,12 @@
 import * as THREE from 'three';
+import { speciesFrames, humanFrames, rideFrames } from '../art';
+import { ART } from '../art/bestiary';
+import { HUMANS, type View } from '../art/humans';
+import type { Painted } from '../art/painter';
+import { SPECIES_BY_ID } from '../data/species';
 
-export interface SpriteTex { tex: THREE.Texture; aspect: number; w: number; h: number; canvas: HTMLCanvasElement }
+/** `foot` = fraction of the sprite height below the lowest opaque pixel (so feet touch the ground). */
+export interface SpriteTex { tex: THREE.Texture; aspect: number; w: number; h: number; canvas: HTMLCanvasElement; glow?: THREE.Texture; foot?: number }
 const cache = new Map<string, SpriteTex>();
 const BASE = import.meta.env.BASE_URL + 'sprites/';
 
@@ -65,6 +71,8 @@ export function loadSprite(key: string, path: string, color = '#9fd'): Promise<S
 export function sprite(key: string): SpriteTex {
   const s = cache.get(key);
   if (s) return s;
+  const gen = generated(key);
+  if (gen) { cache.set(key, gen); return gen; }
   const f = make(fallback(key, '#8cf'));
   cache.set(key, f);
   return f;
@@ -123,4 +131,77 @@ export function glowTexture(): THREE.Texture {
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
+}
+
+// ---------- code-painted art ----------
+function footOf(c: HTMLCanvasElement): number {
+  const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data;
+  for (let y = c.height - 1; y >= 0; y--) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 100) return (c.height - 1 - y) / c.height;
+  return 0;
+}
+function fromPainted(p: Painted, foot?: number): SpriteTex {
+  const s = make(p.color);
+  if (p.glow) s.glow = toTexture(p.glow);
+  s.foot = foot ?? footOf(p.color);
+  return s;
+}
+export interface ModeFrames { idle: SpriteTex[]; move: SpriteTex[]; atk: SpriteTex[] }
+const pack = (f: (m: 'idle' | 'move' | 'atk') => Painted[]): ModeFrames => {
+  const idle = f('idle'), foot = footOf(idle[0].color);
+  return { idle: idle.map((p) => fromPainted(p, foot)), move: f('move').map((p) => fromPainted(p, foot)), atk: f('atk').map((p) => fromPainted(p, foot)) };
+};
+const beastCache = new Map<string, ModeFrames>();
+export function beastFrames(id: string): ModeFrames | undefined {
+  if (!ART[id] || !SPECIES_BY_ID[id]) return undefined;
+  let m = beastCache.get(id);
+  if (!m) { m = pack((mode) => speciesFrames(id, SPECIES_BY_ID[id].size, mode)); beastCache.set(id, m); }
+  return m;
+}
+export type HeroFrames = Record<View, ModeFrames>;
+const heroCache = new Map<string, HeroFrames>();
+export function heroFrames(key: string): HeroFrames | undefined {
+  if (!HUMANS[key]) return undefined;
+  let h = heroCache.get(key);
+  if (!h) { h = { side: pack((m) => humanFrames(key, 'side', m)), front: pack((m) => humanFrames(key, 'front', m)), back: pack((m) => humanFrames(key, 'back', m)) }; heroCache.set(key, h); }
+  return h;
+}
+export interface RideTex { idle: SpriteTex[]; move: SpriteTex[]; hScale: number }
+const rideCache = new Map<string, RideTex>();
+/** Only species with mount metadata get a rider composite. */
+export function rideTex(mountId: string, heroKey: string): RideTex | undefined {
+  const sp = SPECIES_BY_ID[mountId];
+  if (!sp?.mount || !ART[mountId] || !HUMANS[heroKey]) return undefined;
+  const k = mountId + '|' + heroKey;
+  let r = rideCache.get(k);
+  if (!r) {
+    const s = rideFrames(mountId, sp.size, heroKey), foot = footOf(s.idle[0].color);
+    r = { idle: s.idle.map((p) => fromPainted(p, foot)), move: s.move.map((p) => fromPainted(p, foot)), hScale: s.hScale };
+    rideCache.set(k, r);
+  }
+  return r;
+}
+const DIR_VIEW: Record<string, View> = { east: 'side', west: 'side', south: 'front', 'south-east': 'front', 'south-west': 'front', north: 'back', 'north-east': 'back', 'north-west': 'back' };
+function generated(key: string): SpriteTex | undefined {
+  const b = beastFrames(key);
+  if (b) return b.idle[0];
+  const [hk, dir] = key.split('/');
+  const h = heroFrames(hk);
+  if (h) return h[DIR_VIEW[dir ?? 'south'] ?? 'front'].idle[0];
+  return undefined;
+}
+/** Paint everything up-front, yielding between items so the loading bar animates. */
+export async function paintAll(onProgress: (f: number) => void): Promise<void> {
+  const jobs: (() => unknown)[] = [...Object.keys(ART).map((id) => () => beastFrames(id)), ...Object.keys(HUMANS).map((k) => () => heroFrames(k))];
+  for (let i = 0; i < jobs.length; i++) { jobs[i](); onProgress((i + 1) / jobs.length); await new Promise((r) => setTimeout(r, 0)); }
+}
+/** Data URL of a species idle frame, for DOM (title parade, cards). */
+const urls = new Map<string, string>();
+export function spriteURL(key: string, scale = 3): string {
+  const hit = urls.get(key + scale);
+  if (hit) return hit;
+  const st = sprite(key), c = document.createElement('canvas');
+  c.width = st.w * scale; c.height = st.h * scale;
+  const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(st.canvas, 0, 0, c.width, c.height);
+  const u = c.toDataURL(); urls.set(key + scale, u);
+  return u;
 }

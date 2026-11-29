@@ -1,3 +1,4 @@
+import { spriteURL } from '../render/sprites';
 import { h, btn, esc, fmt, portrait } from './dom';
 import { ICON } from './icons';
 import { RESOURCE_NAME, RESOURCE_COLOR, type Resource } from '../data/species';
@@ -21,7 +22,7 @@ export class Hud {
   private bannerT = 0;
   constructor(parent: HTMLElement, heroKey: string, onMenu: (k: string) => void, onAction: (k: string, down: boolean) => void) {
     const hero = h('div', 'herobox');
-    hero.innerHTML = `<div class="hav"><img src="${import.meta.env.BASE_URL}sprites/${heroKey}/south.png" alt=""></div>`;
+    hero.innerHTML = `<div class="hav"><img src="${spriteURL(heroKey + '/south')}" alt=""></div>`;
     const info = h('div', 'hinfo');
     const row = h('div', 'hrow'); row.append(this.heroLv, this.heroName);
     const items = h('div', 'hitems');
