@@ -85,6 +85,32 @@ export function leg(c: Ctx, hip: V, foot: V, len: number, r0: number, r1: number
   return knee;
 }
 
+/** Three-bone quadruped limb (upper, forearm/gaskin, cannon) with real joint directions.
+ * Front: elbow points back, carpus stays straight in stance and folds the hoof backward in swing.
+ * Hind: stifle points forward, hock points back, cannon near-vertical. `lift` 0..1 drives the fold. */
+export function leg3(c: Ctx, hip: V, foot: V, len: number, r0: number, r1: number, front: boolean, lift: number, r: RGB[], z: number, o: Opt & { paw?: number; pawRamp?: RGB[]; hoof?: boolean } = {}): V {
+  const l3 = len * (front ? 0.26 : 0.3);
+  const fold = front ? 0.12 + lift * 1.25 : -0.32 - lift * 0.35;
+  const ankle: V = [foot[0] + Math.sin(fold) * l3, foot[1] - Math.cos(fold) * l3];
+  const l12 = len - l3, half = l12 / 2;
+  let d = Math.hypot(ankle[0] - hip[0], ankle[1] - hip[1]);
+  let a = ankle;
+  if (d > l12 * 0.97) { const s = (l12 * 0.97) / d; a = [hip[0] + (ankle[0] - hip[0]) * s, hip[1] + (ankle[1] - hip[1]) * s]; foot = [a[0] - Math.sin(fold) * l3, a[1] + Math.cos(fold) * l3]; d = l12 * 0.97; }
+  const h = Math.sqrt(Math.max(0, half * half - (d / 2) ** 2));
+  const ux = (a[0] - hip[0]) / (d || 1), uy = (a[1] - hip[1]) / (d || 1);
+  const bend = front ? 1 : -1;
+  const knee: V = [(hip[0] + a[0]) / 2 - uy * h * bend, (hip[1] + a[1]) / 2 + ux * h * bend];
+  const { paw, pawRamp, hoof, ...rest } = o;
+  c.C(hip, knee, r0, r1 * 1.12, r, z, { group: 90 + z, ...rest });
+  c.C(knee, a, r1 * 1.05, r1 * 0.86, r, z + 0.001, { group: 90 + z, ...rest });
+  c.C(a, foot, r1 * 0.86, r1 * 0.74, r, z + 0.002, { group: 90 + z, ...rest });
+  if (paw) {
+    if (hoof) c.P([[foot[0] - paw * 0.8, foot[1] - paw * 0.6], [foot[0] + paw * 0.9, foot[1] - paw * 0.6], [foot[0] + paw * 1.1, foot[1] + paw * 0.7], [foot[0] - paw, foot[1] + paw * 0.7]], 0.3, pawRamp ?? r, z + 0.01, { bevel: 1, bias: rest.bias });
+    else c.E([foot[0] + paw * 0.35, foot[1] + paw * 0.15], paw, paw * 0.62, 0, pawRamp ?? r, z + 0.01, { bevel: 1.5, group: 90 + z, bias: rest.bias });
+  }
+  return knee;
+}
+
 /** Wavy chain (tails, whiskers, flames). Each segment lags the previous by `lag` radians of sway. */
 export function chain(root: V, a0: number, seg: number, n: number, curl: number, p: number, amp: number, lag = 0.7): V[] {
   const pts: V[] = [root];

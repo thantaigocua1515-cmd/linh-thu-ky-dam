@@ -161,7 +161,7 @@ const ngacthu: ArtDef = {
     const sway = p.mode === 'move' ? Math.sin(p.p) * 1.4 : Math.sin(p.p) * 0.4;
     const gy = 61, by = 50 + g.bob * 0.5;
     const spine: V[] = [[10, by - 1 + sway], [24, by + 0.5 - sway * 0.6], [40, by], [58, by - 0.5], [70, by - 0.5]];
-    const leg4 = (h: V, i: number, far: boolean) => leg(c, add(h, far ? [2, -1] : [0, 0]), [h[0] + g.legs[i][0] + (far ? 2 : 0) + 2, gy - 1.5 - g.legs[i][1] - (far ? 1 : 0)], 13, 3, 2.4, i % 2 ? 1 : -1, CROC.hide, far ? 1 + i * 0.01 : 6 + i * 0.01, { paw: 2.4, bias: far ? -0.25 : 0, pawRamp: CROC.ridge });
+    const leg4 = (h: V, i: number, far: boolean) => leg(c, add(h, far ? [2, -1] : [0, 0]), [h[0] + g.legs[i][0] + (far ? 2 : 0), gy - 1.5 - g.legs[i][1] - (far ? 1 : 0)], 13, 3, 2.4, i % 2 ? -0.45 : 0.45, CROC.hide, far ? 1 + i * 0.01 : 6 + i * 0.01, { paw: 2.4, bias: far ? -0.25 : 0, pawRamp: CROC.ridge });
     leg4([60, by + 3], 2, true); leg4([32, by + 3], 3, true);
     // long tail with sway, tapering
     c.T(chain([22, by], Math.PI + 0.05, 5, 4, 0.02, p.p + 1, 0.1), [6, 5, 3.6, 2.2, 0.8], CROC.hide, 4.5, { group: 1, bevel: 3, pat: scales(2.4), alt: (_x, y) => (y > by + 2.5 ? CROC.belly : null) });

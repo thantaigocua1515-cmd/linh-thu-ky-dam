@@ -1,6 +1,6 @@
 /** Quadruped base body shared by fox, bear, deer, qilin, wolf, turtle, crocodile, pangolin. */
 import type { RGB } from './painter';
-import { Ctx, type V, type Pose, gait, atkCurve, leg, eye, add, polar, R } from './rig';
+import { Ctx, type V, type Pose, gait, atkCurve, leg, leg3, eye, add, polar, R } from './rig';
 
 export interface QCfg {
   cx: number; legLen: number; bodyLen: number; bodyH: number; chest?: number; haunch?: number;
@@ -28,9 +28,15 @@ export function quad(c: Ctx, pose: Pose, q: QCfg): Q {
   const fHip: V = [sh[0] + 0.5, sh[1] + q.bodyH * 0.25], hHip: V = [hip[0] - 0.5, hip[1] + q.bodyH * 0.22];
   const foot = (h: V, i: number, far: boolean): V => [h[0] + g.legs[i][0] + (far ? sp : 0), gy - q.paw * 0.55 - g.legs[i][1] - (far ? 0.8 : 0)];
   const lr = q.legRamp ?? q.fur;
-  const L = (h: V, i: number, bend: number, far: boolean) =>
-    leg(c, far ? add(h, [sp, -0.5]) : h, foot(h, i, far), (gy - h[1]) * 1.05, q.legR[0] * (far ? 0.92 : 1), q.legR[1], bend, lr, far ? 1 + i * 0.01 : 6 + i * 0.01,
-      { paw: q.paw, pawRamp: q.pawRamp, hoof: q.hoof, bias: far ? -0.2 : 0 });
+  const short = q.legLen < 13;
+  const L = (h: V, i: number, bend: number, far: boolean) => {
+    const hp = far ? add(h, [sp, -0.5]) : h, ft = foot(h, i, far), len = (gy - h[1]) * 1.05;
+    const r0 = q.legR[0] * (far ? 0.92 : 1), z = far ? 1 + i * 0.01 : 6 + i * 0.01;
+    const o = { paw: q.paw, pawRamp: q.pawRamp, hoof: q.hoof, bias: far ? -0.2 : 0 };
+    const lift = q.lift > 0 ? g.legs[i][1] / q.lift : 0;
+    if (short) leg(c, hp, ft, len, r0, q.legR[1], -bend * 0.35, lr, z, o);
+    else leg3(c, hp, ft, len, r0, q.legR[1], bend < 0, lift, lr, z, o);
+  };
   L(fHip, 2, -1, true); L(hHip, 3, 1, true);
   L(fHip, 0, -1, false); L(hHip, 1, 1, false);
   // torso: chest + haunch + belly sling, one soft mass
