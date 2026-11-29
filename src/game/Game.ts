@@ -1,3 +1,8 @@
+import { SheetFx } from '../render/vfxsheet';
+import { fxOf } from '../data/skills';
+import { ITEM, ITEMS, rollGear, SELL_PRICE, type ItemDef, type Gear } from '../data/items';
+import { migrateInv, count, addItem, takeItem } from '../state/inv';
+import { NATURES, PASSIVES } from '../data/beast';
 import * as THREE from 'three';
 import { Post } from '../render/post';
 import { Particles } from '../render/particles';
@@ -35,6 +40,9 @@ const QUESTS: [string, string][] = [
   ['Chinh phục Linh Giới', 'Hạ cả ba trùm: Trúc Long Vương, Tam Đầu Độc Xà, Viêm Đế Phượng.'],
 ];
 
+const RARITY_TINT = ['', '#ffffff', '#b8ffd0', '#b0e0ff', '#e0c0ff', '#ffe8a0'];
+const BIOME_MAT: Record<string, string[]> = { bamboo: ['ngocTruc', 'nanhSoi'], swamp: ['docNang', 'tinhThe'], volcano: ['hoaTam', 'longVu'] };
+const sellPrice = (d: ItemDef): number => SELL_PRICE(d);
 export class Game implements GameApi {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -42,6 +50,7 @@ export class Game implements GameApi {
   readonly post: Post;
   readonly fx = new Particles(7000);
   readonly combat: Combat;
+  readonly sheets: SheetFx;
   readonly world: World;
   readonly sun = new THREE.DirectionalLight('#fff2dc', 3.2);
   readonly hemi = new THREE.HemisphereLight('#cfe6ff', '#5a4a3a', 1.1);
@@ -85,10 +94,11 @@ export class Game implements GameApi {
   private scaleTimer = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly save: Save, ui: HTMLElement) {
+    migrateInv(save);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: this.lowEnd ? 'low-power' : 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.info.autoReset = false;
     this.post = new Post(this.renderer, this.scene, this.camera, this.lowEnd ? 0 : 2);
@@ -101,8 +111,9 @@ export class Game implements GameApi {
     this.scene.add(this.sun, this.sun.target, this.hemi, this.fx.points);
     this.world = new World();
     this.scene.add(this.world.group);
+    this.sheets = new SheetFx(this.scene, this.camera);
     this.combat = new Combat({
-      scene: this.scene, fx: this.fx, camera: this.camera,
+      scene: this.scene, fx: this.fx, camera: this.camera, sheets: this.sheets,
       groundY: (x, z) => this.groundY(x, z),
       onHit: (t, d, c, col, heal) => this.onHit(t, d, c, col, heal),
       onKill: (t, by) => this.onKill(t, by),
@@ -113,7 +124,7 @@ export class Game implements GameApi {
     this.hero.setLevel(save.lvl); this.hero.hp = this.hero.st.hp;
     this.hero.pos.copy(SPOTS.spawn);
     this.scene.add(this.hero.bb.root);
-    this.targetRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a4a').multiplyScalar(2.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+    this.targetRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a4a').multiplyScalar(1.3), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
     this.targetRing.rotation.x = -Math.PI / 2; this.scene.add(this.targetRing);
     this.ambient = this.makeAmbient(); this.scene.add(this.ambient);
     this.net = new Net(() => this.save);
@@ -185,10 +196,11 @@ export class Game implements GameApi {
     }
     if (!this.mountA) this.riding = false;
     this.mountA?.bb.root.traverse((o) => { o.visible = o.visible; });
+    for (const a of [this.mountA, ...this.fighters]) if (a) this.sheets.preload(fxOf(a.beast.sp));
     this.setTeamHud();
   }
   private setTeamHud(): void {
-    const card = (a: Actor | null, key: string): TeamCard | null => a ? { sp: a.beast.sp, name: beastName(a.beast), hp: a.hp / a.st.hp, cd: 0, key, shiny: a.beast.shiny, hue: a.beast.hue, fainted: a.dead, skill: a.sp.skill.name + ' — ' + a.sp.skill.desc } : null;
+    const card = (a: Actor | null, key: string): TeamCard | null => a ? { sp: a.beast.sp, name: beastName(a.beast), hp: a.hp / a.st.hp, cd: 0, key, shiny: a.beast.shiny, hue: a.beast.hue, fainted: a.dead, skill: a.skills.map((k) => k.name).join(' · ') } : null;
     this.hud.setTeam([card(this.mountA, 'R'), card(this.fighters[0], 'Q'), card(this.fighters[1], 'E')]);
   }
   rebuildSanct(): void {
@@ -304,13 +316,108 @@ export class Game implements GameApi {
     if (!this.pay(0, { quangTinh: Math.max(1, Math.ceil(left / 30)) })) return;
     inc.start = Date.now() - inc.dur; this.persist(); this.refresh();
   }
-  buy(item: string): void {
-    const it = SHOP.find((x) => x.id === item); if (!it || !this.pay(it.price)) return;
+  buy(item: string, qty = 1): void {
     const s = this.save;
-    if (item === 'phu') s.items.phu += 5; else if (item === 'phuCao') s.items.phuCao++; else if (item === 'phuThan') s.items.phuThan++;
-    else if (item === 'qua') s.items.qua += 3; else if (item === 'egg') s.eggs.push({ id: eggId(), el: 'any', tier: 1 });
-    this.toast('Đã mua ' + it.name, 'good'); this.persist(); this.refresh();
+    if (item === 'egg') {
+      const it = SHOP.find((x) => x.id === item); if (!it || !this.pay(it.price)) return;
+      s.eggs.push({ id: eggId(), el: 'any', tier: 1 });
+      this.toast('Đã mua ' + it.name, 'good'); this.persist(); this.refresh(); return;
+    }
+    const d = ITEM[item]; if (!d || d.price <= 0 || !this.pay(d.price * qty)) return;
+    addItem(s, item, qty); this.sfx.play('coin');
+    this.toast(`Đã mua ${d.name} ×${qty}`, 'good'); this.persist(); this.refresh();
   }
+  sellItem(id: string, n = 1): void {
+    const d = ITEM[id]; if (!d || !takeItem(this.save, id, n)) return;
+    const g = sellPrice(d) * n; this.save.gold += g; this.sfx.play('coin');
+    this.toast(`Bán ${d.name} ×${n} được ${g} vàng`, 'good'); this.persist(); this.refresh();
+  }
+  sellGear(uid: string): void {
+    const s = this.save, i = (s.gear ?? []).findIndex((g) => g.uid === uid); if (i < 0) return;
+    const g = s.gear![i]; s.gear!.splice(i, 1); const v = 30 * g.rarity * g.rarity + g.lvl * 4; s.gold += v;
+    this.sfx.play('coin'); this.toast(`Bán ${g.name} được ${v} vàng`, 'good'); this.persist(); this.refresh();
+  }
+  equipGear(uid: string, beastUid: string): void {
+    const s = this.save, b = this.beast(beastUid), i = (s.gear ?? []).findIndex((g) => g.uid === uid); if (!b || i < 0) return;
+    const g = s.gear!.splice(i, 1)[0];
+    if (b.gear) s.gear!.push(b.gear);
+    b.gear = g; this.restat(b);
+    this.toast(`${beastName(b)} trang bị ${g.name}`, 'good'); this.sfx.play('level'); this.persist(); this.refresh();
+  }
+  unequipGear(beastUid: string): void {
+    const b = this.beast(beastUid); if (!b?.gear) return;
+    (this.save.gear ??= []).push(b.gear); b.gear = undefined; this.restat(b); this.persist(); this.refresh();
+  }
+  private restat(b: Beast): void {
+    for (const a of [...this.fighters, this.mountA]) if (a && a.beast.uid === b.uid) { const f = a.hp / a.st.hp; Object.assign(a.st, stats(b)); a.setHp(a.st.hp * f); }
+  }
+  private teamUnits(): Actor[] { return [...this.fighters, this.mountA].filter((a): a is Actor => !!a); }
+  useItem(id: string): void {
+    const d = ITEM[id]; if (!d || count(this.save, id) <= 0) return;
+    const s = this.save, fx = d.fx, team = this.teamUnits(), live = team.filter((a) => !a.dead);
+    const all: Unit[] = [this.hero, ...live];
+    const vfx = (sheet: string, us: Unit[]) => { for (const u of us) this.sheets.play(sheet, u.pos, { width: Math.max(2.2, u.height * 1.8), follow: (o) => o.set(u.pos.x, this.groundY(u.pos.x, u.pos.z), u.pos.z) }); };
+    let ok = true;
+    switch (fx.t) {
+      case 'healTeam': for (const u of all) this.combat.heal(u, u.st.hp * fx.v); vfx('holy/heal-aoe', all); this.sfx.play('heal'); break;
+      case 'healHero': this.combat.heal(this.hero, this.hero.st.hp * fx.v); vfx('holy/heal-aoe', [this.hero]); this.sfx.play('heal'); break;
+      case 'revive': {
+        const dead = team.filter((a) => a.dead); if (!dead.length) { this.toast('Không có linh thú nào kiệt sức', 'warn'); ok = false; break; }
+        for (const a of dead) { this.reviveT.delete(a); a.dead = false; a.bb.root.visible = true; a.bb.u.uDissolve.value = 0; a.setHp(a.st.hp * fx.v); a.pos.copy(this.hero.pos).add(new THREE.Vector3(0, 0, 1.5)); }
+        vfx('holy/holy-pillar', dead); this.setTeamHud(); this.sfx.play('heal'); break;
+      }
+      case 'buff': for (const u of all) u.buff = Math.max(u.buff, fx.v); vfx('holy/blessing', all); this.sfx.play('level'); break;
+      case 'shield': for (const u of all) u.shield = Math.max(u.shield, u.st.hp * fx.v); vfx('holy/divine-shield', all); this.sfx.play('heal'); break;
+      case 'cleanse': for (const u of all) { u.poison = 0; u.slow = 0; u.stun = 0; this.combat.heal(u, u.st.hp * 0.3); } vfx('holy/heal-aoe', all); this.sfx.play('heal'); break;
+      case 'cdReset': for (const a of live) { a.cds.fill(0); a.skillCd = 0; } vfx('arcane/magic-circle-cast', live); this.sfx.play('level'); break;
+      case 'xp': {
+        const fs = this.save.fighters.map((u) => this.beast(u)).filter((b): b is Beast => !!b);
+        if (!fs.length) { ok = false; break; }
+        for (const b of fs) b.xp += fx.v; this.gainXp(0, true); vfx('ui/level-up', live); break;
+      }
+      case 'iv': case 'nature': case 'passive': {
+        const b = this.beast(this.save.fighters[0] ?? ''); if (!b) { this.toast('Cần một thú chiến ở ô 1', 'warn'); ok = false; break; }
+        if (fx.t === 'iv') { const ks = Object.keys(b.iv) as (keyof Beast['iv'])[]; for (let i = 0; i < fx.v; i++) { const k = ks[Math.floor(this.rnd() * ks.length)]; b.iv[k] = Math.min(31, b.iv[k] + 1 + Math.floor(this.rnd() * 3)); } }
+        else if (fx.t === 'nature') b.nature = Math.floor(this.rnd() * NATURES.length);
+        else b.passive = PASSIVES[Math.floor(this.rnd() * PASSIVES.length)].id;
+        this.restat(b); vfx('arcane/magic-circle-cast', live.filter((a) => a.beast.uid === b.uid));
+        this.toast(`${beastName(b)}: ${fx.t === 'nature' ? 'tính cách ' + NATURES[b.nature].name : fx.t === 'passive' ? 'thiên phú ' + (PASSIVES.find((p) => p.id === b.passive)?.name ?? '') : 'tiềm năng tăng'}`, 'good'); break;
+      }
+      case 'speed': this.speedT = fx.v; vfx('nature/leaf-storm', [this.hero]); this.toast(`Tốc độ di chuyển +40% trong ${fx.v}s`, 'good'); break;
+      case 'home':
+        if (this.mode !== 'world') { this.toast('Không thể dùng trong phụ bản', 'warn'); ok = false; break; }
+        this.hero.pos.copy(SPOTS.spawn); this.snapTeam(); vfx('arcane/portal', [this.hero]); this.sfx.play('level'); break;
+      case 'gold': { const g = Math.round(fx.v * (0.7 + this.rnd() * 0.8)); s.gold += g; this.sfx.play('coin'); this.toast(`+${g} vàng`, 'good'); vfx('spawn/coin-drop', [this.hero]); break; }
+      case 'chest': this.openChest(fx.tier); break;
+      case 'egg': s.eggs.push({ id: eggId(), el: fx.el, tier: fx.tier }); this.toast('Trứng đã vào kho — mang tới Đài Ấp', 'good'); vfx('spawn/egg-hatch', [this.hero]); break;
+      case 'lure': this.lureT = fx.v; this.toast(`Linh thú hiếm xuất hiện nhiều hơn trong ${Math.round(fx.v / 60)} phút`, 'good'); vfx('nature/healing-bloom', [this.hero]); break;
+      case 'sanct': s.sanctTick -= fx.v * 3600000; this.toast(`Linh Thú Viên tăng tốc ${fx.v} giờ — tới thu hoạch`, 'good'); break;
+      case 'catch': this.toast('Bùa tự dùng khi thu phục (phím F)', ''); ok = false; break;
+      default: this.toast('Nguyên liệu — bán ở Tiệm Thương Nhân', ''); ok = false;
+    }
+    if (!ok) return;
+    takeItem(s, id); this.persist(); this.updateHud(true); this.panels.refresh();
+  }
+  private openChest(tier: 1 | 2 | 3 | 4): void {
+    const s = this.save, got: string[] = [];
+    const pool = ITEMS.filter((d) => d.cat !== 'ruong' && d.cat !== 'vat' && d.rarity >= Math.min(tier, 3) - 1 && d.rarity <= tier + 1);
+    for (let i = 0; i < 2 + tier; i++) { const d = pool[Math.floor(this.rnd() * pool.length)]; const n = d.cat === 'phu' && d.rarity === 1 ? 5 : 1; addItem(s, d.id, n); got.push(`${d.name}${n > 1 ? ' ×' + n : ''}`); }
+    const g = 40 * tier * tier + Math.floor(this.rnd() * 60); s.gold += g; got.push(`${g} vàng`);
+    if (this.rnd() < [0, 0.25, 0.6, 0.9, 1][tier]) { const gr = this.dropGear(Math.min(5, tier + (this.rnd() < 0.3 ? 1 : 0)) as Gear['rarity']); got.push(gr.name); }
+    this.sheets.play('pickups/chest-open', this.hero.pos, { width: 3, follow: (o) => o.set(this.hero.pos.x, this.groundY(this.hero.pos.x, this.hero.pos.z), this.hero.pos.z) });
+    this.sheets.play('pickups/loot-beam', this.hero.pos, { width: 2.4, delay: 0.3, dur: 2 });
+    this.hud.showBanner('Mở Bảo Rương', got.join(' · ')); this.sfx.play('catch');
+  }
+  private dropGear(r: Gear['rarity']): Gear {
+    const g = rollGear(r, Math.max(1, ...this.save.beasts.map((b) => b.lvl)), this.rnd);
+    (this.save.gear ??= []).push(g); return g;
+  }
+  private loot(p: THREE.Vector3, id: string, n = 1): void {
+    const d = ITEM[id]; if (!d) return; addItem(this.save, id, n);
+    this.toast(`Nhặt được ${d.name}${n > 1 ? ' ×' + n : ''}`, d.rarity >= 3 ? 'good' : '');
+    if (d.rarity >= 3) this.sheets.play('pickups/loot-beam', p, { width: 2, tint: RARITY_TINT[d.rarity], dur: 1.6 });
+  }
+  speedT = 0; lureT = 0;
   sellRes(r: Resource): void {
     const n = this.save.res[r]; if (n <= 0) return;
     const price = r === 'quangTinh' ? 6 : r === 'hoaTinh' || r === 'docDich' ? 4 : 3;
@@ -402,12 +509,13 @@ export class Game implements GameApi {
       if (typing(e)) return;
       const k = e.key.toLowerCase();
       if (k === 'escape') { this.panels.close(); return; }
-      if (this.panels.current) { if (k === 'b' || k === 'n' || k === 'm') this.panels.close(); return; }
+      if (this.panels.current) { if (k === 'b' || k === 'n' || k === 'm' || k === 'i') this.panels.close(); return; }
       if (e.repeat && k !== ' ' && k !== 'j') return;
       this.keys.add(k);
       if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
       if (k === 'f') this.actF(); else if (k === 'q') this.actSkill(0); else if (k === 'e') this.actSkill(1);
       else if (k === 'r') this.toggleRide(); else if (k === 'h') this.useFruit();
+      else if (k === 'i') this.menu('bag');
       else if (k === 'b') this.menu('beasts'); else if (k === 'n') this.menu('dex'); else if (k === 'm') this.menu('map');
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
@@ -484,16 +592,19 @@ export class Game implements GameApi {
     const a = this.fighters[i];
     if (!a) { this.toast('Ô chiến thú trống — mở bảng Linh Thú (B)', 'warn'); return; }
     if (a.dead) { this.toast(beastName(a.beast) + ' đang kiệt sức', 'warn'); return; }
-    if (a.skillCd > 0) return;
+    if (a.readySkill(false) < 0) return;
     const foes = this.mode === 'world' ? this.wilds.filter((w) => !w.dead && this.capture?.a !== w) : this.foes();
     const ht = this.heroTarget as Actor | null;
     const t = ht && !ht.dead ? ht : this.nearestFoe(a.pos, 16, foes);
-    const sk = a.sp.skill;
-    if (!t && sk.kind !== 'heal' && sk.kind !== 'shield') { this.toast('Không có mục tiêu'); return; }
+    const j = a.readySkill(false);
+    if (j < 0) return;
+    const sk = a.skills[j];
+    const self = sk.kind === 'heal' || sk.kind === 'shield' || sk.kind === 'buff';
+    if (!t && !self) { this.toast('Không có mục tiêu'); return; }
     if (t) { t.aggro = true; this.tg.set(a, t); }
-    this.combat.cast(a, sk, t, foes, this.allies());
-    a.skillCd = sk.cd * (a.beast.passive === 'toc' ? 0.88 : 1);
-    this.sfx.play('cast');
+    this.combat.cast(a, sk, a.beast.lvl, t, foes, this.allies());
+    a.useSkill(j);
+    this.toast(beastName(a.beast) + ': ' + sk.name, j === 3 ? 'good' : '');
   }
   private readonly tg = new Map<Actor, Unit>();
 
@@ -535,8 +646,11 @@ export class Game implements GameApi {
     if (a.beast.shiny) c *= 0.8;
     return THREE.MathUtils.clamp(c, 0.03, 0.97);
   }
-  private pickTalisman(a: Actor): { k: 'phu' | 'phuCao' | 'phuThan'; m: number } | null {
+  private pickTalisman(a: Actor): { k: string; m: number } | null {
     const it = this.save.items;
+    const el = a.sp.element === 'Kim' ? 'Thổ' : a.sp.element;
+    const spec = ITEMS.find((d) => d.fx.t === 'catch' && d.fx.el === el && count(this.save, d.id) > 0);
+    if (spec && spec.fx.t === 'catch' && !(it.phuThan > 0 && a.sp.rarity >= 4)) return { k: spec.id, m: spec.fx.m };
     if (it.phuThan > 0 && a.sp.rarity >= 4) return { k: 'phuThan', m: 3.5 };
     if (it.phuCao > 0 && a.sp.rarity >= 3) return { k: 'phuCao', m: 1.8 };
     if (it.phu > 0) return { k: 'phu', m: 1 };
@@ -549,7 +663,7 @@ export class Game implements GameApi {
     if (!a) { this.toast('Không có linh thú hoang nào ở gần'); return; }
     const tal = this.pickTalisman(a);
     if (!tal) { this.toast('Hết Bùa Thu Phục — mua ở Tiệm Thương Nhân trong thành', 'warn'); return; }
-    this.save.items[tal.k]--;
+    takeItem(this.save, tal.k);
     const chance = this.captureChance(a, tal.m);
     const seal = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.talismanTex(), transparent: true, toneMapped: false, color: new THREE.Color(1.6, 1.5, 1.2) }));
     seal.scale.set(0.6, 0.9, 1);
@@ -641,7 +755,7 @@ export class Game implements GameApi {
   }
   private readonly reviveT = new Map<Actor, number>();
   private wildDefeated(a: Actor): void {
-    const s = this.save, lv = a.beast.lvl, r = a.sp.rarity;
+    const s = this.save, lv = a.beast.lvl, r = a.sp.rarity, bio = this.world.biomeAt(a.pos.x, a.pos.z);
     const gold = Math.round((4 + lv * 2) * (1 + (r - 1) * 0.5));
     s.gold += gold; s.res[a.sp.produce] += 1 + Math.floor(this.rnd() * 2);
     this.gainXp(8 + lv * 4 * r, true);
@@ -655,6 +769,13 @@ export class Game implements GameApi {
       this.toast(`Nhặt được ${this.panels.eggName({ id: '', el: a.sp.element, tier } as Egg)}!`, 'good');
       this.fx.emit(p, 40, { color: '#fff3a0', color2: '#9affc8', speed: 3, up: 6, life: 1.2, size: 0.4, gravity: -6, shape: 1, intensity: 3.5 });
     }
+    const mats = BIOME_MAT[bio] ?? [];
+    if (mats.length && this.rnd() < 0.35) this.loot(p, mats[Math.floor(this.rnd() * mats.length)]);
+    if (this.rnd() < 0.012 * r && bio === 'volcano') this.loot(p, 'vayRong');
+    if (this.rnd() < 0.15) { const pool = ITEMS.filter((d) => d.price > 0 && d.rarity <= Math.min(3, r) && d.cat !== 'ruong'); this.loot(p, pool[Math.floor(this.rnd() * pool.length)].id); }
+    if (this.rnd() < 0.06) this.loot(p, 'tuiVang');
+    if (this.rnd() < 0.03 + r * 0.01) this.loot(p, r >= 4 ? 'ruongNgoc' : r >= 3 ? 'ruongDong' : 'ruongGo');
+    if (this.rnd() < 0.025 * r) { const g = this.dropGear(Math.min(5, Math.max(1, r - 1 + (this.rnd() < 0.2 ? 1 : 0))) as Gear['rarity']); this.toast(`Nhặt được linh khí ${g.name}!`, 'good'); this.sheets.play('pickups/loot-beam', p, { width: 2.2, dur: 1.8 }); }
     this.sfx.play('coin');
   }
   private gainXp(n: number, team = false): void {
@@ -664,6 +785,7 @@ export class Game implements GameApi {
       s.xp -= xpNeed(s.lvl) * 2; s.lvl++;
       this.hero.setLevel(s.lvl); this.hero.setHp(this.hero.st.hp);
       this.hud.showBanner('Thăng cấp!', `Ngự Thú Sư cấp ${s.lvl}`); this.sfx.play('level');
+      this.sheets.play('ui/level-up', this.hero.pos, { width: 3, follow: (o) => o.set(this.hero.pos.x, this.groundY(this.hero.pos.x, this.hero.pos.z), this.hero.pos.z) });
       this.fx.emit(this.hero.pos.clone().setY(this.groundY(this.hero.pos.x, this.hero.pos.z) + 1), 80, { color: '#fff3a0', color2: '#ffd36a', speed: 4, up: 7, life: 1.4, size: 0.4, gravity: -3, shape: 1, intensity: 4 });
     }
     if (!team) return;
@@ -674,6 +796,8 @@ export class Game implements GameApi {
         b.xp -= xpNeed(b.lvl); b.lvl++;
         const frac = a.hp / a.st.hp; Object.assign(a.st, stats(b)); a.setHp(a.st.hp * Math.max(frac, 0.6));
         this.toast(`${beastName(b)} lên cấp ${b.lvl}!`, 'good');
+        for (const nm of a.refreshSkills()) { this.hud.showBanner('Lĩnh ngộ kỹ năng', `${beastName(b)} học được ${nm}`); this.sfx.play('level'); }
+        this.sheets.play('ui/level-up', a.pos, { width: Math.max(2.6, a.height * 2), follow: (o) => o.set(a.pos.x, this.groundY(a.pos.x, a.pos.z), a.pos.z) });
         this.fx.emit(a.pos.clone().setY(this.groundY(a.pos.x, a.pos.z) + 0.8), 50, { color: '#9affc8', color2: '#fff3a0', speed: 3, up: 6, life: 1.1, size: 0.35, gravity: -3, shape: 1, intensity: 3.5 });
       }
     }
@@ -789,6 +913,8 @@ export class Game implements GameApi {
     s.gold += gold;
     const el = ({ bamboo: 'Mộc', swamp: 'Độc', volcano: 'Hỏa' } as const)[k] as Element;
     s.eggs.push({ id: eggId(), el, tier: (first || this.rnd() < 0.3 ? 3 : 2) as 2 | 3 });
+    addItem(s, first ? 'ruongThien' : tier >= 3 ? 'ruongNgoc' : 'ruongDong');
+    this.dropGear(Math.min(5, tier + 1 + (first ? 1 : 0)) as Gear['rarity']);
     const rk = ({ bamboo: 'linhThao', swamp: 'docDich', volcano: 'hoaTinh' } as const)[k] as Resource;
     s.res[rk] += 12 * tier; s.res.quangTinh += 2 * tier;
     this.gainXp(120 * tier, true);
@@ -853,7 +979,14 @@ export class Game implements GameApi {
       a.bb.setFacing(t.pos.x - a.pos.x);
       if (a.atkCd <= 0) { this.combat.basic(a, t, a.sp.ranged); a.atkCd = 1 / (a.sp.attackRate * (a.beast.passive === 'toc' ? 1.12 : 1)); }
     }
-    if (autoSkill && a.skillCd <= 0 && d < range + 5) { this.combat.cast(a, a.sp.skill, t, foes, allies); a.skillCd = a.sp.skill.cd * (a.isBoss ? 1 : 1.2); }
+    if (d < range + 5) {
+      const j = autoSkill || a.side === 'ally' ? a.readySkill(true) : -1;
+      if (j >= 0) {
+        const sk = a.skills[j];
+        if (sk.kind === 'heal' && !allies.some((u) => u.alive && u.hp < u.st.hp * 0.75)) { /* hold heal */ }
+        else { this.combat.cast(a, sk, a.isBoss ? 30 : a.beast.lvl, t, foes, allies); a.useSkill(j, a.isBoss ? 1 : 1.25); }
+      }
+    }
     return true;
   }
   private follow(a: Actor, slot: number, dt: number): void {
@@ -867,7 +1000,7 @@ export class Game implements GameApi {
   private heroSpeed(): number { const m = this.riding && this.mountA ? this.mountA : null; return this.hero.st.spd * (m ? m.sp.mount!.speed * (1 + m.beast.lvl * 0.004) : 1); }
   private updateAllies(dt: number): void {
     const foes = this.foes(), allies = this.allies();
-    const tick = (a: Actor) => { a.atkCd -= dt; a.skillCd -= dt; this.combat.tickStatus(a, dt); if (a.beast.passive === 'hoi' && !a.dead) a.setHp(a.hp + a.st.hp * 0.01 * dt); };
+    const tick = (a: Actor) => { a.atkCd -= dt; a.tickCds(dt); this.combat.tickStatus(a, dt); if (a.beast.passive === 'hoi' && !a.dead) a.setHp(a.hp + a.st.hp * 0.01 * dt); };
     this.fighters.forEach((a, i) => {
       if (!a) return; tick(a);
       if (a.dead) { this.deathFx(a, dt); return; }
@@ -898,7 +1031,7 @@ export class Game implements GameApi {
   private updateEnemies(dt: number): void {
     const targets = this.allies();
     for (const e of this.enemies) {
-      e.atkCd -= dt; e.skillCd -= dt; this.combat.tickStatus(e, dt);
+      e.atkCd -= dt; e.tickCds(dt); this.combat.tickStatus(e, dt);
       if (e.dead) { this.deathFx(e, dt); continue; }
       if (this.waveT > 0 && this.mode === 'duel') continue;
       if (this.endT > 0) continue;
@@ -909,7 +1042,7 @@ export class Game implements GameApi {
     const h = this.hero, inTown = Math.hypot(h.pos.x, h.pos.z) < TOWN_R;
     const targets = this.allies();
     for (const w of this.wilds) {
-      w.atkCd -= dt; w.skillCd -= dt; this.combat.tickStatus(w, dt);
+      w.atkCd -= dt; w.tickCds(dt); this.combat.tickStatus(w, dt);
       if (w.dead) { this.deathFx(w, dt); continue; }
       if (this.capture?.a === w) continue;
       const dh = Math.hypot(h.pos.x - w.pos.x, h.pos.z - w.pos.z);
@@ -941,7 +1074,7 @@ export class Game implements GameApi {
     if (this.world.liquidAt(x, z) || this.world.heightAt(x, z) < -0.1) return;
     const night = this.daylight() < 0.35;
     const pool = CATCHABLE.filter((s) => s.biome === b);
-    const w = pool.map((s) => Math.pow(1 / s.rarity, 1.5) * (night && s.element === 'Quang' ? 3 : 1));
+    const w = pool.map((s) => Math.pow(1 / s.rarity, this.lureT > 0 ? 0.4 : 1.5) * (night && s.element === 'Quang' ? 3 : 1));
     let k = this.rnd() * w.reduce((p, c) => p + c, 0), sp = pool[0];
     for (let i = 0; i < pool.length; i++) { k -= w[i]; if (k <= 0) { sp = pool[i]; break; } }
     const lv = Math.max(1, this.world.levelAt(x, z) + Math.floor(this.rnd() * 3) - 1);
@@ -962,7 +1095,7 @@ export class Game implements GameApi {
   private toastCd = 0;
   private updateHero(dt: number): void {
     const h = this.hero;
-    h.atkCd -= dt; this.fruitCd -= dt; this.combat.tickStatus(h, dt);
+    h.atkCd -= dt; this.fruitCd -= dt; this.speedT = Math.max(0, this.speedT - dt); this.lureT = Math.max(0, this.lureT - dt); this.combat.tickStatus(h, dt);
     let ix = 0, iz = 0;
     const k = this.keys;
     if (k.has('w') || k.has('arrowup')) iz -= 1; if (k.has('s') || k.has('arrowdown')) iz += 1;
@@ -972,7 +1105,7 @@ export class Game implements GameApi {
     if (this.panels.current || this.capture || h.stun > 0 || (this.mode === 'duel')) { ix = 0; iz = 0; }
     if (k.has(' ') || k.has('j') || this.touchAtk) this.heroAttack();
     const m = this.riding && this.mountA && !this.mountA.dead ? this.mountA : null;
-    let spd = this.heroSpeed() * (h.slow > 0 ? 0.6 : 1);
+    let spd = this.heroSpeed() * (h.slow > 0 ? 0.6 : 1) * (this.speedT > 0 ? 1.4 : 1);
     const terr = m?.sp.mount?.terrain ?? null;
     if (this.mode === 'world') {
       const nx = h.pos.x + ix * spd * dt * 2, nz = h.pos.z + iz * spd * dt * 2;
@@ -1087,7 +1220,7 @@ export class Game implements GameApi {
   private updateHud(full = false): void {
     const s = this.save, h = this.hero;
     this.hud.setHero(s.name, s.lvl, h.hp / h.st.hp, s.xp / (xpNeed(s.lvl) * 2));
-    this.hud.updateTeam([this.mountA, ...this.fighters].map((a) => a ? { hp: a.hp / a.st.hp, cd: a === this.mountA ? 0 : Math.max(0, a.skillCd / a.sp.skill.cd), fainted: a.dead } : { hp: 0, cd: 0, fainted: false }));
+    this.hud.updateTeam([this.mountA, ...this.fighters].map((a) => a ? { hp: a.hp / a.st.hp, cd: a === this.mountA ? 0 : a.cdFrac(), fainted: a.dead } : { hp: 0, cd: 0, fainted: false }));
     if (!full && this.frame % 6 !== 0) return;
     this.hud.setItems(s.gold, s.items.phu + s.items.phuCao + s.items.phuThan, s.items.qua);
     this.hud.setRes(s.res);
@@ -1198,6 +1331,7 @@ export class Game implements GameApi {
     if (ht && !ht.dead && this.mode !== 'duel') { this.targetRing.visible = true; this.targetRing.position.set(ht.pos.x, this.groundY(ht.pos.x, ht.pos.z) + 0.06, ht.pos.z); const s = ht.radius * 1.8 * (1 + Math.sin(this.elapsed * 6) * 0.06); this.targetRing.scale.setScalar(s); } else this.targetRing.visible = false;
     if (this.hero.hp <= 0 && !this.hero.dead && this.mode !== 'duel') { this.hero.dead = true; this.heroDown(); }
     this.combat.update(dt);
+    this.sheets.update(dt);
     this.fx.update(dt);
     this.updateEnv(dt);
     this.updateCamera(dt);

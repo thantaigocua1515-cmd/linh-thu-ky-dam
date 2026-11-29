@@ -1,3 +1,4 @@
+import { unlocked, skillCd, type BeastSkill } from '../data/skills';
 import * as THREE from 'three';
 import { Billboard, SPRITE_TILT } from '../render/billboard';
 import { beastFrames, rideTex, sprite, type ModeFrames, type RideTex } from '../render/sprites';
@@ -40,6 +41,7 @@ export class Actor {
   /** Rider composite currently shown (only for rideable species). */
   ride: RideTex | null = null;
   atkT = 0;
+  skills: BeastSkill[] = []; cds: number[] = []; cdMax: number[] = [];
   private readonly baseH: number;
   private readonly bar: THREE.Mesh;
   private readonly barU: { value: number };
@@ -51,6 +53,7 @@ export class Actor {
     this.isBoss = !!this.sp.boss;
     if (this.isBoss) { this.st.hp = Math.round(this.st.hp * 1); }
     this.hp = this.st.hp;
+    this.refreshSkills();
     this.fly = this.sp.fly ? 0.55 * this.sp.size : 0;
     const glow = beast.shiny ? '#ffffff' : ELEMENT_COLOR[this.sp.element];
     this.frames = beastFrames(beast.sp);
@@ -100,6 +103,27 @@ export class Actor {
   get alive(): boolean { return !this.dead; }
   showBars(v: boolean): void { this.bar.visible = v; this.label.visible = v; }
   setHp(v: number): void { this.hp = Math.max(0, Math.min(this.st.hp, v)); this.barU.value = this.hp / this.st.hp; }
+  /** Re-evaluate level-gated skills; returns names of newly learned ones. */
+  refreshSkills(): string[] {
+    const prev = new Set(this.skills.map((k) => k.id));
+    const lvl = this.isBoss ? 99 : this.beast.lvl;
+    const old = new Map(this.skills.map((k, i) => [k.id, this.cds[i]]));
+    this.skills = unlocked(this.beast.sp, lvl);
+    this.cds = this.skills.map((k) => old.get(k.id) ?? 0);
+    this.cdMax = this.skills.map((k) => skillCd(k, this.beast.lvl) * (this.beast.passive === 'toc' ? 0.88 : 1));
+    return prev.size ? this.skills.filter((k) => !prev.has(k.id)).map((k) => k.name) : [];
+  }
+  tickCds(dt: number): void { this.skillCd -= dt; for (let i = 0; i < this.cds.length; i++) this.cds[i] -= dt; }
+  /** Highest-tier ready skill; auto casters (allies) keep the top skill for the player. */
+  readySkill(auto: boolean): number {
+    if (this.skillCd > 0) return -1;
+    const top = auto && this.side === 'ally' && !this.isBoss ? this.skills.length - 1 : this.skills.length;
+    const order = auto && this.side !== 'ally' ? [...this.skills.keys()].sort(() => Math.random() - 0.5) : [...this.skills.keys()].reverse();
+    for (const i of order) if (i < top && this.cds[i] <= 0) return i;
+    return -1;
+  }
+  useSkill(i: number, mult = 1): void { this.cds[i] = this.cdMax[i] * mult; this.skillCd = 0.8; }
+  cdFrac(): number { let best = 1; for (let i = 0; i < this.cds.length; i++) best = Math.min(best, Math.max(0, this.cds[i]) / this.cdMax[i]); return this.cds.length ? best : 1; }
   moveSpeed(): number { return this.st.spd * (this.slow > 0 ? 0.55 : 1) * (this.isBoss ? 0.8 : 1); }
   sync(dt: number, ground: number): void {
     const moving = Math.hypot(this.vel.x, this.vel.z);

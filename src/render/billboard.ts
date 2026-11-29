@@ -51,7 +51,7 @@ export function makeBillboardMaterial(st: SpriteTex, opts: { outline?: boolean; 
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         #include <emissivemap_fragment>
         float bbPulse = 0.75 + 0.25 * sin(uTime * 3.0 + vMapUv.y * 6.0);
-        totalEmissiveRadiance += uGlow * bbEdge * uGlowAmt * bbPulse * 2.2;
+        totalEmissiveRadiance += uGlow * bbEdge * uGlowAmt * bbPulse * 1.3;
         totalEmissiveRadiance += vec3(uFlash) * bbT.a * 1.6;
         totalEmissiveRadiance += bbT.rgb * ${emiss.toFixed(2)};
         vec3 bbG = texture2D(uGlowMap, vMapUv).rgb;

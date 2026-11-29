@@ -48,7 +48,7 @@ export class Particles {
   setScale(h: number): void { (this.points.material as THREE.ShaderMaterial).uniforms.uScale.value = h * 0.6; }
   emit(p: THREE.Vector3, n: number, o: EmitOpts = {}): void {
     const c1 = new THREE.Color(o.color ?? '#fff'), c2 = new THREE.Color(o.color2 ?? o.color ?? '#fff');
-    const k = o.intensity ?? 2.2, sp = o.speed ?? 2, up = o.up ?? 1, spread = o.spread ?? 0.2;
+    const k = (o.intensity ?? 2.2) * 0.62, sp = o.speed ?? 2, up = o.up ?? 1, spread = o.spread ?? 0.2;
     for (let j = 0; j < n; j++) {
       const i = this.head; this.head = (this.head + 1) % this.max;
       const a = Math.random() * Math.PI * 2, r = o.ring ?? Math.random();

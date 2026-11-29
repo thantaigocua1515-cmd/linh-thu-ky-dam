@@ -1,3 +1,4 @@
+import type { Gear } from './items';
 import { SPECIES_BY_ID, type Species, type Stats } from './species';
 
 export interface Nature { name: string; up: keyof Stats; down: keyof Stats }
@@ -15,7 +16,7 @@ export const PASSIVES = [
 
 export interface Beast {
   uid: string; sp: string; nick?: string; lvl: number; xp: number;
-  iv: Stats; nature: number; passive: string; shiny: boolean; hue: number; born: number; owner?: string;
+  iv: Stats; nature: number; passive: string; shiny: boolean; hue: number; born: number; owner?: string; gear?: Gear;
 }
 
 export function makeBeast(sp: string, lvl: number, rnd: () => number, bonus = 0): Beast {
@@ -44,6 +45,7 @@ export function stats(b: Beast): Stats {
     out[k] = k === 'crit' || k === 'spd' ? +v.toFixed(3) : Math.round(v);
   });
   if (b.passive === 'menh') out.crit += 0.06;
+  if (b.gear) for (const [k, v] of Object.entries(b.gear.bonus) as [keyof Stats, number][]) out[k] = k === 'crit' || k === 'spd' ? +(out[k] + v).toFixed(3) : Math.round(out[k] + v);
   return out;
 }
 export const ivTotal = (b: Beast): number => Object.values(b.iv).reduce((a, c) => a + c, 0);

@@ -470,8 +470,8 @@ export class World {
   update(day: number): void {
     for (const m of this.liquids) m.uniforms.uDay.value = day;
     const night = 1 - day;
-    for (const m of nightMats) m.emissiveIntensity = 0.6 + night * 2.6;
-    for (const m of archGlowMats) m.emissiveIntensity = 0.25 + night * 1.9;
+    for (const m of nightMats) m.emissiveIntensity = 0.5 + night * 1.5;
+    for (const m of archGlowMats) m.emissiveIntensity = 0.2 + night * 1.1;
     for (const l of this.lights) l.intensity = night * 14;
     (this.seaMat.uniforms.uTop.value as THREE.Color).setRGB(0.6 + day * 0.4, 0.62 + day * 0.38, 0.75 + day * 0.25);
     (this.seaMat.uniforms.uDeep.value as THREE.Color).setRGB(0.15 + day * 0.47, 0.2 + day * 0.58, 0.38 + day * 0.56);

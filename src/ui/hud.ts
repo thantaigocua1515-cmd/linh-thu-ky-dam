@@ -32,7 +32,7 @@ export class Hud {
     hero.append(info);
     const top = h('div', 'topc'); top.append(this.zone, this.net);
     const right = h('div', 'rightbox'); this.mini.width = this.mini.height = 200; right.append(this.mini, this.clock);
-    const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
+    const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['bag', ICON.scroll, 'Túi Đồ (I)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
     for (const [k, ic, t] of items2) { const b = btn(ic, 'mbtn', () => onMenu(k)); b.title = t; b.dataset.k = k; this.menu.append(b); }
     this.boss.innerHTML = '<div class="bn"></div><div class="bb"><i></i></div>';
     const acts: [string, string][] = [['atk', ICON.sword], ['f', ICON.talisman], ['q', 'Q'], ['e', 'E'], ['r', ICON.mount], ['h', ICON.fruit]];
