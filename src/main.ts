@@ -19,6 +19,7 @@ const body = title.querySelector('.tbody') as HTMLElement;
 const bar = title.querySelector('.lbar i') as HTMLElement;
 
 async function preload(): Promise<void> {
+  await document.fonts.load('16px VT323', 'Aăđươ').catch(() => null);
   await paintAll((f) => { bar.style.width = (f * 100).toFixed(0) + '%'; });
   title.querySelectorAll<HTMLImageElement>('.tparade img').forEach((im) => { im.src = spriteURL(im.dataset.s!); });
 }

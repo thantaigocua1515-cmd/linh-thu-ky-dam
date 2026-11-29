@@ -381,7 +381,7 @@ export class Game implements GameApi {
     x.fillStyle = '#2d5878'; x.fillRect(0, 0, W, H);
     const ox = (W - s) / 2, oy = (H - s) / 2, m = (v: number) => ((v + HALF) / (HALF * 2)) * s;
     x.imageSmoothingEnabled = true; x.drawImage(this.miniBg, ox, oy, s, s);
-    x.font = 'bold 13px serif'; x.textAlign = 'center';
+    x.font = '17px VT323, monospace'; x.textAlign = 'center';
     const label = (wx: number, wz: number, t: string, c2: string) => { x.lineWidth = 3; x.strokeStyle = 'rgba(20,12,4,.85)'; x.strokeText(t, ox + m(wx), oy + m(wz)); x.fillStyle = c2; x.fillText(t, ox + m(wx), oy + m(wz)); };
     label(0, 0, 'Vân Lâm Thành', '#ffe9a8');
     const names: Record<DKey, string> = { bamboo: 'Trúc Lâm Cốc', swamp: 'Độc Chiểu Trạch', volcano: 'Hỏa Diệm Sơn' };

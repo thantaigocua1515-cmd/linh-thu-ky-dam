@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Biome } from '../data/species';
 import { makeNoise, rng } from './noise';
-import { sprite, noiseTexture } from '../render/sprites';
+import { sprite } from '../render/sprites';
 import { liquidMaterial, bindLiquid } from './liquid';
-import { spriteInstances, grassField, makeHouse, makeLantern, makeRock, makeCrystal, makeFence, makeStall, makeGate, makeFountain, makeStatueBoard, makePedestal, nightMats } from './props';
+import { spriteInstances, grassField, makeHouse, makeLantern, makeFence, makeStall, makeGate, makeFountain, makeStatueBoard, makePedestal, nightMats, makePavilion, archInstances, rockKey, archGlowMats, wallTexture, capTexture, flagstoneTexture, terrainDetail, strataTexture } from './props';
 import { globalTime } from '../render/billboard';
 
 const CELL = 36;
@@ -171,8 +171,7 @@ export class World {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    const grain = noiseTexture(64, 3, [235, 235, 235], 38);
-    grain.repeat.set(120, 120);
+    const grain = terrainDetail();
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 0.95 });
     // Tile the heightfield (shared vertex buffers, per-tile index) so frustum culling skips off-screen terrain.
     const T = 30, all = geo.index!.array;
@@ -190,7 +189,7 @@ export class World {
       this.group.add(mesh);
     }
     // underside skirt so the island reads as a floating diorama
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(140, 60, 60, 48, 6, true), new THREE.MeshStandardMaterial({ color: '#4a3c34', roughness: 1, side: THREE.DoubleSide, map: noiseTexture(32, 9, [120, 100, 86], 50) }));
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(140, 60, 60, 48, 6, true), new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, map: strataTexture() }));
     skirt.position.y = -42;
     this.group.add(skirt);
   }
@@ -253,7 +252,7 @@ export class World {
   }
   private place(o: THREE.Object3D, x: number, z: number, rotY = 0, block = 0): THREE.Object3D {
     o.position.set(x, this.heightAt(x, z), z);
-    o.rotation.y = rotY;
+    o.rotation.y = o.userData.face ? 0 : rotY;
     this.group.add(o);
     if (block) this.addBlocker(x, z, block);
     return o;
@@ -270,27 +269,27 @@ export class World {
       [-16, -6, 5, 4, 2.4, '#2f6a5a'], [-9, -18, 4.5, 4, 2.2, '#8a2a2a'], [16, -6, 5, 4, 2.6, '#2a4a7a'], [10, -19, 4, 3.6, 2.2, '#2f6a5a'],
       [-20, 6, 4, 3.6, 2.2, '#8a2a2a'], [-3, 20, 4.5, 3.6, 2.3, '#2a4a7a'], [21, 2, 3.6, 3.4, 2.0, '#6a3a7a'], [-18, 15, 3.6, 3.2, 2.0, '#2f6a5a'],
     ];
-    for (const [x, z, w, d, h, roof] of houses) { this.place(makeHouse(w, d, h, roof), x, z); this.blockBox(x, z, w + 0.4, d + 0.4); }
+    houses.forEach(([x, z, w, d, h, roof], i) => { this.place(makeHouse(w, d, h, roof, undefined, i + 1, i === 0 || i === 2 ? 2 : 1, i === 2 || i === 5), x, z); this.blockBox(x, z, w + 0.4, d + 0.4); });
     const stalls = ['#d8423a', '#e8a83a', '#3a8ad8', '#8a3ad8'];
     stalls.forEach((cl, i) => { const x = -16 + i * 3.3, z = 9.5; this.place(makeStall(cl), x, z, 0, 1.3); });
     this.place(makeStatueBoard(), SPOTS.market.x, SPOTS.market.z - 1.2, 0, 1.2);
     // Linh Thú Viên: fenced paddock + pavilion + incubator altar
     const B = SANCT_BOX;
     const fw = B.x1 - B.x0, fd = B.z1 - B.z0;
-    const f1 = makeFence(fw, 12), f2 = makeFence(fw, 12), f3 = makeFence(fd, 8), f4 = makeFence(fd, 8);
+    const f1 = makeFence(fw, 12), f2 = makeFence(fw, 12), f3 = makeFence(fd, 8, true), f4 = makeFence(fd, 8, true);
     this.place(f1, (B.x0 + B.x1) / 2, B.z0); this.place(f2, (B.x0 + B.x1) / 2, B.z1); this.place(f3, B.x0, (B.z0 + B.z1) / 2, Math.PI / 2); this.place(f4, B.x1, (B.z0 + B.z1) / 2, Math.PI / 2);
-    this.place(makeHouse(3.4, 2.6, 1.8, '#6a3a7a', '#f5e8d0'), 17, 6.5);
+    this.place(makePavilion(), 17, 6.5);
     this.blockBox(17, 6.5, 3.8, 3);
     this.place(makePedestal(), SPOTS.incubator.x, SPOTS.incubator.z, 0, 1.3);
     // arena ring
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 5, 40), new THREE.MeshStandardMaterial({ color: '#d8a440', emissive: new THREE.Color('#d8a440'), emissiveIntensity: 0.25 }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(SPOTS.arena.x, this.heightAt(SPOTS.arena.x, SPOTS.arena.z) + 0.05, SPOTS.arena.z); ring.receiveShadow = true; this.group.add(ring);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshStandardMaterial({ color: '#b8ab92', map: noiseTexture(32, 21, [200, 190, 170], 30), roughness: 0.9 }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshStandardMaterial({ map: flagstoneTexture('#c8b89a', [5, 5]), roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2; floor.position.copy(ring.position).y -= 0.01; floor.receiveShadow = true; this.group.add(floor);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; this.place(makeLantern(i % 2 ? '#ff5a3a' : '#ffcf5a'), SPOTS.arena.x + Math.cos(a) * 5.6, SPOTS.arena.z + Math.sin(a) * 5.6, -a, 0.3); }
     // town wall with three gates
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#a89c88', map: noiseTexture(32, 31, [170, 160, 140], 40), roughness: 0.95 });
-    const capMat = new THREE.MeshStandardMaterial({ color: '#3a5a4a', roughness: 0.7 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 0.95 });
+    const capMat = new THREE.MeshStandardMaterial({ map: capTexture(), roughness: 0.55 });
     const segs = 140;
     const gateA = [CENTERS.bamboo, CENTERS.swamp, CENTERS.volcano];
     const wallGeo = new THREE.BoxGeometry(1.35, 1.3, 0.7), capGeo = new THREE.BoxGeometry(1.45, 0.2, 0.9);
@@ -313,10 +312,10 @@ export class World {
     this.group.add(walls, caps);
     for (const g of gateA) for (const s of [-1, 1]) {
       const p = polar(g + s * 0.15, TOWN_R + 0.5);
-      this.place(makeLantern(), p.x, p.z, -g, 0.4);
+      this.place(makeLantern('#ff5a3a', 'post'), p.x, p.z, -g, 0.4);
     }
     const lampSpots: [number, number][] = [[-5, 5], [5, 5], [-5, -5], [5, -5], [-11, 12], [10, 15], [-12, -11], [12, -12], [0, 13], [-22, -1], [22, -4]];
-    for (const [x, z] of lampSpots) this.place(makeLantern(x > 0 ? '#ffcf5a' : '#ff5a3a'), x, z, 0, 0.3);
+    for (const [x, z] of lampSpots) this.place(makeLantern(x > 0 ? '#ffcf5a' : '#ff5a3a', 'post'), x, z, 0, 0.3);
     for (const [x, z] of [[-5, 5], [5, -5], [10, 15], [-12, -11]] as [number, number][]) {
       const l = new THREE.PointLight('#ffb85a', 0, 12, 1.8);
       l.position.set(x + 0.55, this.heightAt(x, z) + 1.9, z);
@@ -396,7 +395,9 @@ export class World {
     }
     for (const part of chunked(grass)) this.group.add(grassField(part));
     for (const part of chunked(flowers)) this.group.add(grassField(part, true));
-    // rocks and crystals
+    // rocks and crystals (code-painted, instanced per look)
+    const batches = new Map<string, { x: number; y: number; z: number; s: number; flip: boolean }[]>();
+    const put = (key: string, x: number, z: number, sc: number) => { let bt = batches.get(key); if (!bt) batches.set(key, (bt = [])); bt.push({ x, y: this.heightAt(x, z), z, s: sc, flip: R() < 0.5 }); };
     for (let k = 0; k < 520; k++) {
       const a = R() * Math.PI * 2, r = TOWN_R + 4 + R() * 106;
       const x = Math.sin(a) * r, z = -Math.cos(a) * r;
@@ -404,12 +405,12 @@ export class World {
       if (h < 0 || this.roadDist(x, z) < 3 || nearPortal(x, z)) continue;
       const b = this.biomeAt(x, z);
       const size = 0.4 + R() * (b === 'volcano' ? 1.6 : 1.0);
-      const col = b === 'volcano' ? '#3a3030' : b === 'swamp' ? '#5a6650' : '#8a8a80';
-      if (b === 'volcano' && R() < 0.22) { this.place(makeCrystal(R() < 0.5 ? '#c45cff' : '#ff7a3a'), x, z, R() * 6, 0.6); continue; }
-      if (b === 'swamp' && R() < 0.15) { this.place(makeCrystal('#5cffd0'), x, z, R() * 6, 0.6); continue; }
-      const m = makeRock(k, size, col);
-      this.place(m, x, z, R() * 6, size > 0.8 ? size * 0.8 : 0);
+      if (b === 'volcano' && R() < 0.22) { put('a_crystal:' + (R() < 0.5 ? '#c45cff' : '#ff7a3a'), x, z, 0.7 + R() * 0.5); this.addBlocker(x, z, 0.6); continue; }
+      if (b === 'swamp' && R() < 0.15) { put('a_crystal:#5cffd0', x, z, 0.7 + R() * 0.4); this.addBlocker(x, z, 0.6); continue; }
+      put(rockKey(b === 'town' ? 'bamboo' : b, k), x, z, size * 0.95);
+      if (size > 0.8) this.addBlocker(x, z, size * 0.8);
     }
+    for (const [key, items] of batches) this.group.add(archInstances(key, items));
   }
 
   private buildBackdrop(): void {
@@ -463,13 +464,14 @@ export class World {
       merged.push(mesh);
       for (const m of b.meshes) m.removeFromParent();
     }
-    this.group.add(...merged);
+    if (merged.length) this.group.add(...merged);
   }
 
   update(day: number): void {
     for (const m of this.liquids) m.uniforms.uDay.value = day;
     const night = 1 - day;
     for (const m of nightMats) m.emissiveIntensity = 0.6 + night * 2.6;
+    for (const m of archGlowMats) m.emissiveIntensity = 0.25 + night * 1.9;
     for (const l of this.lights) l.intensity = night * 14;
     (this.seaMat.uniforms.uTop.value as THREE.Color).setRGB(0.6 + day * 0.4, 0.62 + day * 0.38, 0.75 + day * 0.25);
     (this.seaMat.uniforms.uDeep.value as THREE.Color).setRGB(0.15 + day * 0.47, 0.2 + day * 0.58, 0.38 + day * 0.56);

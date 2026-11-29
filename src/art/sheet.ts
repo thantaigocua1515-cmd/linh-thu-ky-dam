@@ -4,6 +4,7 @@ import { HUMANS } from './humans';
 import { SPECIES_BY_ID } from '../data/species';
 import { upscale } from './painter';
 import { FLORA } from './flora';
+import { archPaint, fountainFrames } from './architecture';
 
 const q = new URLSearchParams(location.search);
 const out = document.getElementById('out')!;
@@ -27,4 +28,9 @@ if (only) for (const id of Object.keys(ART)) {
   row(id, (r) => { for (const m of ['idle', 'move', 'atk'] as const) for (const f of speciesFrames(id, SPECIES_BY_ID[id].size, m)) r.appendChild(upscale(f.color, zoom)); });
 }
 if (q.get('f')) row('flora', (r) => { for (const k of Object.keys(FLORA)) r.appendChild(upscale(FLORA[k]().color, zoom)); });
+if (q.get('a')) {
+  const keys = ['a_house:5,4,2.4,#2f6a5a,1,2,0', 'a_house:4.5,4,2.2,#8a2a2a,2,1,0', 'a_house:5,4,2.6,#2a4a7a,3,2,1', 'a_pavilion', 'a_gate:#5effa0', 'a_stall:#d8423a', 'a_board', 'a_altar', 'a_lamp:#ffcf5a', 'a_post:#ff5a3a', 'a_fence', 'a_fpost', 'a_rock:bamboo,0', 'a_rock:swamp,1', 'a_rock:volcano,2', 'a_crystal:#c45cff', 'a_crystal:#5cffd0'];
+  row('arch', (r) => { for (const k of keys) { const p = archPaint(k)!; r.appendChild(upscale(p.color, zoom)); } });
+  row('fountain', (r) => { for (const f of fountainFrames(4)) r.appendChild(upscale(f.color, zoom)); });
+}
 (window as unknown as { done: boolean }).done = true;

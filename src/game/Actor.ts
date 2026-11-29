@@ -10,10 +10,10 @@ const BAR_GEO = new THREE.PlaneGeometry(1, 0.13);
 export function labelTexture(text: string, sub: string, color: string): { tex: THREE.CanvasTexture; w: number } {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
-  g.font = 'bold 26px Nunito, sans-serif';
+  g.font = '32px VT323, monospace';
   const w = Math.max(g.measureText(text).width, 60) + 70;
   c.width = Math.ceil(w); c.height = 40;
-  g.font = 'bold 26px Nunito, sans-serif';
+  g.font = '32px VT323, monospace';
   g.lineWidth = 6; g.strokeStyle = 'rgba(10,12,20,0.9)'; g.fillStyle = color; g.textBaseline = 'middle';
   g.strokeText(sub, 6, 21); g.fillStyle = '#ffe9a8'; g.fillText(sub, 6, 21);
   const sw = g.measureText(sub + ' ').width;

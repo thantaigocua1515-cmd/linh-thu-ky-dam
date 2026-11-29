@@ -5,6 +5,7 @@ import { HUMANS, type View } from '../art/humans';
 import type { Painted } from '../art/painter';
 import { SPECIES_BY_ID } from '../data/species';
 import { FLORA } from '../art/flora';
+import { archPaint } from '../art/architecture';
 
 /** `foot` = fraction of the sprite height below the lowest opaque pixel (so feet touch the ground). */
 export interface SpriteTex { tex: THREE.Texture; aspect: number; w: number; h: number; canvas: HTMLCanvasElement; glow?: THREE.Texture; foot?: number }
@@ -184,6 +185,8 @@ export function rideTex(mountId: string, heroKey: string): RideTex | undefined {
 const DIR_VIEW: Record<string, View> = { east: 'side', west: 'side', south: 'front', 'south-east': 'front', 'south-west': 'front', north: 'back', 'north-east': 'back', 'north-west': 'back' };
 function generated(key: string): SpriteTex | undefined {
   if (FLORA[key]) return fromPainted(FLORA[key]());
+  const arch = archPaint(key);
+  if (arch) return fromPainted(arch, 1 / arch.color.height);
   const b = beastFrames(key);
   if (b) return b.idle[0];
   const [hk, dir] = key.split('/');

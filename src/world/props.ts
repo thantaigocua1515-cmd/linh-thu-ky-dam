@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { globalTime, SPRITE_TILT, BB_GEO } from '../render/billboard';
 import type { SpriteTex } from '../render/sprites';
-import { noiseTexture } from '../render/sprites';
+import { noiseTexture, sprite } from '../render/sprites';
+import { ARCH_PPU, fountainFrames } from '../art/architecture';
 
 /** Instanced HD-2D sprite props (trees, bamboo, mushrooms) with wind sway and alpha-correct shadows. */
-export function spriteInstances(st: SpriteTex, items: { x: number; y: number; z: number; h: number; flip: boolean }[], opts: { emissive?: number; sway?: number; shadow?: boolean } = {}): THREE.InstancedMesh {
+export function spriteInstances(st: SpriteTex, items: { x: number; y: number; z: number; h: number; flip: boolean }[], opts: { emissive?: number; sway?: number; shadow?: boolean; glow?: boolean } = {}): THREE.InstancedMesh {
   const mat = new THREE.MeshStandardMaterial({ map: st.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 });
+  if (opts.glow && st.glow) { mat.emissiveMap = st.glow; mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.4; archGlowMats.push(mat); }
   const sway = (opts.sway ?? 1).toFixed(2), em = (opts.emissive ?? 0).toFixed(2);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = globalTime;
@@ -86,199 +88,201 @@ export function texturedMat(key: string, color: string, base: [number, number, n
   }
   return MATS[key];
 }
-const shadowed = <T extends THREE.Object3D>(o: T): T => { o.traverse((c) => { if ((c as THREE.Mesh).isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
-
-/** Curved east-asian roof: extruded profile with upturned eaves. */
-function roofGeometry(w: number, d: number, h: number): THREE.BufferGeometry {
-  const s = new THREE.Shape();
-  const hw = w / 2 + 0.5;
-  s.moveTo(-hw - 0.2, 0.25);
-  s.quadraticCurveTo(-hw * 0.55, -0.05, 0, h);
-  s.quadraticCurveTo(hw * 0.55, -0.05, hw + 0.2, 0.25);
-  s.lineTo(hw, 0);
-  s.quadraticCurveTo(hw * 0.5, -0.25, 0, h - 0.35);
-  s.quadraticCurveTo(-hw * 0.5, -0.25, -hw, 0);
-  s.lineTo(-hw - 0.2, 0.25);
-  const g = new THREE.ExtrudeGeometry(s, { depth: d + 1.0, bevelEnabled: false });
-  g.translate(0, 0, -(d + 1.0) / 2);
-  return g;
-}
 
 export const nightMats: THREE.MeshStandardMaterial[] = [];
-function glowMat(color: string): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color, emissive: new THREE.Color(color), emissiveIntensity: 1.5, roughness: 0.6 });
-  nightMats.push(m);
+/** Code-painted architecture materials whose emissive (paper windows, lanterns, runes) brightens at night. */
+export const archGlowMats: THREE.MeshStandardMaterial[] = [];
+export const ARCH_TILT = -SPRITE_TILT * 0.6;
+
+const archMats = new Map<string, { mat: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial }>();
+function archMat(key: string): { mat: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial } {
+  let m = archMats.get(key);
+  if (m) return m;
+  const st = sprite(key);
+  const mat = new THREE.MeshStandardMaterial({ map: st.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.92 });
+  if (st.glow) { mat.emissiveMap = st.glow; mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.4; archGlowMats.push(mat); }
+  m = { mat, depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: st.tex, alphaTest: 0.5, side: THREE.DoubleSide }) };
+  archMats.set(key, m);
   return m;
 }
+/** World height of a painted architecture sprite at scale 1. */
+export const archHeight = (key: string): number => sprite(key).h / ARCH_PPU;
 
-export function makeHouse(w: number, d: number, h: number, roof: string, wall = '#efe2c6'): THREE.Group {
+/** One HD-2D standing sprite prop (tilted toward the camera, real shadow). The group is camera-facing: callers must not rotate it. */
+export function archSprite(key: string, scale = 1, z = 0): THREE.Group {
+  const st = sprite(key), { mat, depth } = archMat(key), h = (st.h / ARCH_PPU) * scale;
+  const m = new THREE.Mesh(BB_GEO, mat);
+  m.scale.set(h * st.aspect, h, 1);
+  m.rotation.x = ARCH_TILT;
+  m.position.set(0, -0.05, z);
+  m.customDepthMaterial = depth;
+  m.castShadow = true;
   const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), texturedMat('stone', '#9a948a', [150, 145, 135], 40, 3));
-  base.position.y = 0.25; g.add(base);
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), texturedMat('plaster' + wall, wall, [235, 228, 210], 18, 2));
-  walls.position.y = 0.5 + h / 2; g.add(walls);
-  const wood = mat('wood', '#6b3a22');
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, h + 0.2, 8), mat('lacquer', '#a3262a'));
-    p.position.set(sx * (w / 2), 0.5 + h / 2, sz * (d / 2)); g.add(p);
-  }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.22, d + 0.3), wood);
-  beam.position.y = 0.5 + h; g.add(beam);
-  const r = new THREE.Mesh(roofGeometry(w, d, h * 0.75 + 0.6), mat('roof' + roof, roof, { roughness: 0.6 }));
-  r.rotation.y = Math.PI / 2;
-  r.position.y = 0.55 + h; g.add(r);
-  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, d + 1.6, 8), mat('gold', '#d8a440', { metalness: 0.6, roughness: 0.35 }));
-  ridge.rotation.x = Math.PI / 2; ridge.position.y = 0.5 + h + h * 0.75 + 0.55; g.add(ridge);
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.5), wood);
-  door.position.set(0, 1.25, d / 2 + 0.01); g.add(door);
-  for (const sx of [-1, 1]) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.6), glowMat('#ffcf7a'));
-    win.position.set(sx * w * 0.3, 0.5 + h * 0.6, d / 2 + 0.01); g.add(win);
-  }
-  return shadowed(g);
+  g.add(m);
+  g.userData.face = true;
+  return g;
+}
+/** Many copies of one painted prop as a single instanced draw. */
+export function archInstances(key: string, items: { x: number; y: number; z: number; s: number; flip?: boolean }[]): THREE.InstancedMesh {
+  const st = sprite(key), h = st.h / ARCH_PPU;
+  return spriteInstances(st, items.map((it) => ({ x: it.x, y: it.y, z: it.z, h: h * it.s, flip: !!it.flip })), { sway: 0, glow: true });
 }
 
-export function makeLantern(color = '#ff5a3a'): THREE.Group {
-  const g = new THREE.Group();
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.2, 6), mat('wood', '#6b3a22'));
-  post.position.y = 1.1; g.add(post);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.07), mat('wood', '#6b3a22'));
-  arm.position.set(0.3, 2.1, 0); g.add(arm);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), glowMat(color));
-  lamp.scale.y = 1.3; lamp.position.set(0.55, 1.75, 0); g.add(lamp);
-  return shadowed(g);
+export function makeHouse(w: number, d: number, h: number, roof: string, _wall = '#efe2c6', seed = 1, tier = 1, ornate = false): THREE.Group {
+  return archSprite(`a_house:${w},${d},${h},${roof},${seed},${tier},${ornate ? 1 : 0}`, 1, d / 2 - 0.15);
 }
-
-const rockMats = new Map<string, THREE.MeshStandardMaterial>();
-export function makeRock(seed: number, size: number, color: string): THREE.Mesh {
-  const geo = new THREE.DodecahedronGeometry(size, 1);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(pos, i);
-    const n = Math.sin(v.x * 3.1 + seed) * Math.cos(v.z * 2.7 + seed * 1.3) * 0.18 + Math.sin(v.y * 4 + seed) * 0.08;
-    v.multiplyScalar(1 + n);
-    v.y *= 0.7;
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  geo.computeVertexNormals();
-  let mat = rockMats.get(color);
-  if (!mat) rockMats.set(color, (mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true })));
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = m.receiveShadow = true;
-  return m;
+export const makePavilion = (): THREE.Group => archSprite('a_pavilion', 1, 0.6);
+export function makeLantern(color = '#ff5a3a', kind: 'lamp' | 'post' = 'lamp'): THREE.Group {
+  return archSprite(`a_${kind}:${color}`, kind === 'lamp' ? 0.85 : 0.9);
 }
-
+export const rockKey = (look: string, seed: number): string => `a_rock:${look},${seed % 4}`;
+export function makeRock(seed: number, size: number, look: string): THREE.Group {
+  return archSprite(rockKey(look, seed), size * 0.95, 0.1);
+}
 export function makeCrystal(color: string): THREE.Group {
-  const g = new THREE.Group();
-  const m = new THREE.MeshStandardMaterial({ color, emissive: new THREE.Color(color), emissiveIntensity: 1.8, roughness: 0.2, metalness: 0.1, flatShading: true });
-  for (let i = 0; i < 4; i++) {
-    const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.35 + Math.random() * 0.3, 0), m);
-    c.scale.y = 2 + Math.random() * 1.5;
-    c.position.set((Math.random() - 0.5) * 0.8, 0.4, (Math.random() - 0.5) * 0.8);
-    c.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * 3, (Math.random() - 0.5) * 0.6);
-    g.add(c);
-  }
-  return shadowed(g);
+  return archSprite('a_crystal:' + color, 0.85);
 }
-
-export function makeFence(len: number, posts: number): THREE.Group {
+/** Fence run along local X (front-facing sections) or Z (side-on posts). */
+export function makeFence(len: number, _posts: number, alongZ = false): THREE.Group {
   const g = new THREE.Group();
-  const wood = mat('fence', '#8a5a34');
-  for (let i = 0; i <= posts; i++) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.1, 6), wood);
-    p.position.set(-len / 2 + (len * i) / posts, 0.55, 0); g.add(p);
-  }
-  for (const y of [0.45, 0.85]) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 0.06), wood);
-    r.position.y = y; g.add(r);
-  }
-  return shadowed(g);
+  g.userData.face = true;
+  const items: { x: number; y: number; z: number; s: number }[] = [];
+  if (!alongZ) { const n = Math.max(1, Math.round(len / 2)); for (let i = 0; i < n; i++) items.push({ x: -len / 2 + (i + 0.5) * (len / n), y: 0, z: 0, s: (len / n) / 2.2 + 0.02 }); }
+  else { const n = Math.max(2, Math.round(len / 0.55)); for (let i = 0; i <= n; i++) items.push({ x: 0, y: 0, z: -len / 2 + (i / n) * len, s: 1 }); }
+  g.add(archInstances(alongZ ? 'a_fpost' : 'a_fence', items));
+  return g;
 }
-
-export function makeStall(cloth: string): THREE.Group {
-  const g = new THREE.Group();
-  const wood = mat('wood', '#6b3a22');
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 6), wood);
-    p.position.set(sx * 1.2, 1.1, sz * 0.8); g.add(p);
-  }
-  const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.15, 1.4), wood);
-  table.position.y = 0.9; g.add(table);
-  const aw = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 2.8, 12, 1, true, 0, Math.PI), mat('cloth' + cloth, cloth, { side: THREE.DoubleSide }));
-  aw.rotation.z = Math.PI / 2; aw.scale.set(1, 1, 0.55); aw.position.y = 2.2; g.add(aw);
-  const goods = ['#ff6a4a', '#ffd04a', '#6fe38a', '#5cc4ff', '#c86bff'];
-  for (let i = 0; i < 5; i++) {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat('good' + i, goods[i], { emissive: new THREE.Color(goods[i]), emissiveIntensity: 0.4 }));
-    b.position.set(-0.9 + i * 0.45, 1.08, 0.1); g.add(b);
-  }
-  return shadowed(g);
-}
+export const makeStall = (cloth: string): THREE.Group => archSprite('a_stall:' + cloth, 1, 0.3);
+export const makeStatueBoard = (): THREE.Group => archSprite('a_board', 1, 0.2);
+export const makePedestal = (): THREE.Group => archSprite('a_altar', 1, 0.8);
 
 export function makeGate(color: string): { group: THREE.Group; portal: THREE.ShaderMaterial } {
-  const g = new THREE.Group();
-  const lac = mat('lacquer', '#a3262a');
-  for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 5, 10), lac);
-    p.position.set(sx * 2.2, 2.5, 0); g.add(p);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.5, 10), texturedMat('stone', '#9a948a', [150, 145, 135], 40));
-    b.position.set(sx * 2.2, 0.25, 0); g.add(b);
-  }
-  const top = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.4, 0.6), mat('dark', '#2a1a14'));
-  top.position.y = 5.1; g.add(top);
-  const top2 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 0.45), lac);
-  top2.position.y = 4.3; g.add(top2);
-  shadowed(g);
+  const g = archSprite('a_gate:' + color, 1, -0.05);
   const portal = new THREE.ShaderMaterial({
     uniforms: { uTime: globalTime, uColor: { value: new THREE.Color(color) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
-      void main(){ vec2 p = vUv * 2.0 - 1.0; p.y *= 1.15; float r = length(p); float a = atan(p.y, p.x);
+      void main(){
+        vec2 q = floor(vUv * vec2(48.0, 52.0)) / vec2(48.0, 52.0);
+        vec2 p = q * 2.0 - 1.0; p.y *= 1.1; float r = length(p); float a = atan(p.y, p.x);
         float sw = sin(a * 5.0 + r * 12.0 - uTime * 3.5) * 0.5 + 0.5;
-        float edge = smoothstep(1.0, 0.82, r);
+        float edge = 1.0 - step(0.96, max(abs(p.x), abs(p.y) * 0.95));
         float core = smoothstep(0.55, 0.0, r);
-        vec3 c = uColor * (sw * 1.4 + 0.4) * edge + vec3(1.0) * core * 0.8 + uColor * smoothstep(0.75, 0.95, r) * edge * 2.5;
-        gl_FragColor = vec4(c * 1.6, edge * (0.55 + sw * 0.35)); }`,
+        float band = step(0.5, sw);
+        vec3 c = uColor * (band * 1.2 + 0.35) + vec3(1.0) * core * 0.7;
+        float al = edge * (0.4 + band * 0.4 + core * 0.3);
+        gl_FragColor = vec4(c * 1.6, al); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
   });
-  const pm = new THREE.Mesh(new THREE.PlaneGeometry(4, 4.2), portal);
-  pm.position.y = 2.2; g.add(pm);
+  const geo = new THREE.PlaneGeometry(3.5, 3.75); geo.translate(0, 1.875 + 0.55, 0);
+  const pm = new THREE.Mesh(geo, portal);
+  pm.rotation.x = ARCH_TILT; pm.position.z = 0.02;
+  g.add(pm);
   return { group: g, portal };
 }
 
+/** Jade lotus fountain: 4-frame code-painted flipbook (ripples, spray, bobbing spirit orb). */
 export function makeFountain(): THREE.Group {
-  const g = new THREE.Group();
-  const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(3.2, 0), new THREE.Vector2(3.3, 0.6), new THREE.Vector2(3.0, 0.65), new THREE.Vector2(2.9, 0.3), new THREE.Vector2(0.6, 0.3), new THREE.Vector2(0.5, 1.6), new THREE.Vector2(1.3, 1.8), new THREE.Vector2(1.2, 2.0), new THREE.Vector2(0.3, 2.1), new THREE.Vector2(0.2, 3.0), new THREE.Vector2(0, 3.1)];
-  const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), texturedMat('marble', '#e8e2d6', [196, 190, 178], 20, 4));
-  g.add(b);
-  const w = new THREE.Mesh(new THREE.CircleGeometry(2.9, 24), new THREE.MeshStandardMaterial({ color: '#59c8e8', emissive: new THREE.Color('#2a8ac0'), emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.85 }));
-  w.rotation.x = -Math.PI / 2; w.position.y = 0.55; g.add(w);
-  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 1), glowMat('#8ff5ff'));
-  orb.position.y = 3.4; g.add(orb);
-  return shadowed(g);
+  const frames = fountainFrames(4), fw = frames[0].color.width, fh = frames[0].color.height;
+  const atlas = (pick: (i: number) => HTMLCanvasElement | null) => {
+    const c = document.createElement('canvas'); c.width = fw * 4; c.height = fh;
+    const x = c.getContext('2d')!;
+    frames.forEach((_, i) => { const s = pick(i); if (s) x.drawImage(s, i * fw, 0); });
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.repeat.x = 0.25;
+    return t;
+  };
+  const map = atlas((i) => frames[i].color), glow = atlas((i) => frames[i].glow);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.8, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 });
+  const m = new THREE.Mesh(BB_GEO, mat);
+  const h = fh / ARCH_PPU;
+  m.scale.set(h * (fw / fh), h, 1); m.rotation.x = ARCH_TILT; m.position.set(0, -0.05, 2.4);
+  m.castShadow = true;
+  m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide });
+  m.onBeforeRender = () => { map.offset.x = glow.offset.x = (Math.floor(globalTime.value * 6) % 4) * 0.25; };
+  const g = new THREE.Group(); g.add(m); g.userData.face = true;
+  return g;
 }
 
-export function makeStatueBoard(): THREE.Group {
-  const g = new THREE.Group();
-  const wood = mat('wood', '#6b3a22');
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.4, 6), wood); p.position.set(sx * 1.1, 1.2, 0); g.add(p); }
-  const board = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.12), texturedMat('board', '#c89a5a', [200, 154, 90], 30));
-  board.position.y = 1.7; g.add(board);
-  const colors = ['#fff3d0', '#ffe0a0', '#f0f0f0', '#ffd0d0'];
-  for (let i = 0; i < 6; i++) {
-    const n = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.5), mat('note' + (i % 4), colors[i % 4]));
-    n.position.set(-0.8 + (i % 3) * 0.8, 1.95 - Math.floor(i / 3) * 0.6, 0.07); n.rotation.z = (i * 0.37) % 0.3 - 0.15; g.add(n);
-  }
-  const roof = new THREE.Mesh(roofGeometry(2.0, 0.4, 0.5), mat('roof#2f6a5a', '#2f6a5a'));
-  roof.rotation.y = Math.PI / 2; roof.position.y = 2.45; g.add(roof);
-  return shadowed(g);
+/** Pixel textures for the remaining 3D pieces (town wall, glazed caps, flagstones). */
+function pixCanvas(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, rep: [number, number] = [1, 1]): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d')!);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+  t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
-
-export function makePedestal(): THREE.Group {
-  const g = new THREE.Group();
-  const s = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 0.8, 8), texturedMat('marble', '#e8e2d6', [196, 190, 178], 20, 4));
-  s.position.y = 0.4; g.add(s);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.08, 6, 24), glowMat('#ffd86a'));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.85; g.add(ring);
-  return shadowed(g);
+const hsh = (x: number, y: number, s: number) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
+export function wallTexture(): THREE.Texture {
+  return pixCanvas(32, 32, (g) => {
+    const pal = ['#5a5044', '#8a7e6a', '#a49884', '#b8ad96', '#cfc4aa'];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const row = y >> 3, off = (row & 1) * 8, bx = (x + off) >> 4;
+      const mortar = (y & 7) === 0 || ((x + off) & 15) === 0;
+      let k = mortar ? 0 : 2 + Math.floor(hsh(bx, row, 3) * 2.2) - ((y & 7) === 7 ? 1 : 0) + ((y & 7) === 1 ? 1 : 0);
+      if (!mortar && hsh(x, y, 5) > 0.93) k -= 1;
+      g.fillStyle = pal[Math.max(0, Math.min(4, k))];
+      if (!mortar && y > 24 && hsh(x >> 1, y >> 1, 8) > 0.72) g.fillStyle = hsh(x, y, 2) > 0.5 ? '#4a7a3a' : '#6a9a44';
+      g.fillRect(x, y, 1, 1);
+    }
+  });
+}
+export function capTexture(): THREE.Texture {
+  return pixCanvas(16, 8, (g) => {
+    const pal = ['#173a32', '#2a5a4a', '#3a7a62', '#5aa080', '#9ad8b0'];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) {
+      const u = x & 3; let k = u === 0 ? 0 : u === 1 ? 3 : 2;
+      if (y === 0) k = Math.min(4, k + 1);
+      if (y === 7) k = 0;
+      g.fillStyle = pal[k]; g.fillRect(x, y, 1, 1);
+    }
+  });
+}
+export function flagstoneTexture(base = '#b8ab92', rep: [number, number] = [6, 6]): THREE.Texture {
+  const c = new THREE.Color(base);
+  return pixCanvas(32, 32, (g) => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const cx = Math.floor(x / 8 + (Math.floor(y / 8) & 1) * 0.5), cy = Math.floor(y / 8);
+      const lx = (x + (cy & 1) * 4) & 7, ly = y & 7;
+      const seam = lx === 0 || ly === 0;
+      const t = seam ? 0.55 : 0.85 + hsh(cx, cy, 1) * 0.18 + (ly === 1 || lx === 1 ? 0.08 : 0) - (ly === 7 ? 0.08 : 0) + (hsh(x, y, 4) > 0.94 ? -0.1 : 0);
+      g.fillStyle = `rgb(${(c.r * 255 * t) | 0},${(c.g * 255 * t) | 0},${(c.b * 255 * t) | 0})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }, rep);
+}
+/** Grey detail tile multiplied over the biome vertex colours: pixel grass blades, clover, pebbles, ordered dither. */
+export function terrainDetail(): THREE.Texture {
+  return pixCanvas(64, 64, (g) => {
+    const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const v = new Float32Array(64 * 64).fill(0.9);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) v[y * 64 + x] += Math.sin((x + Math.sin(y * 0.39) * 3) * 0.2945) * Math.sin((y + Math.sin(x * 0.29) * 3) * 0.1963) * 0.05 + (B[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.04;
+    for (let i = 0; i < 70; i++) {
+      const bx = Math.floor(hsh(i, 1, 7) * 64), by = Math.floor(hsh(i, 2, 7) * 64), h = 2 + Math.floor(hsh(i, 3, 7) * 3), lean = hsh(i, 4, 7) < 0.5 ? -1 : 1;
+      for (let k = 0; k < h; k++) { const x = (bx + (k === h - 1 ? lean : 0) + 64) & 63, y = (by - k + 64) & 63; v[y * 64 + x] = k === h - 1 ? 1.08 : 1.0; }
+      v[((by + 1) & 63) * 64 + bx] = 0.7;
+    }
+    for (let i = 0; i < 10; i++) {
+      const px = Math.floor(hsh(i, 5, 9) * 64), py = Math.floor(hsh(i, 6, 9) * 64);
+      for (const [dx, dy, t] of [[0, 0, 1.12], [1, 0, 0.95], [0, 1, 0.8], [1, 1, 0.72]] as [number, number, number][]) v[((py + dy) & 63) * 64 + ((px + dx) & 63)] = t;
+    }
+    for (let i = 0; i < 64 * 64; i++) { const t = Math.round(Math.max(0, Math.min(1.1, v[i])) * 20) / 20; const c = Math.min(255, Math.round(t * 232)); g.fillStyle = `rgb(${c},${c},${c})`; g.fillRect(i & 63, i >> 6, 1, 1); }
+  }, [120, 120]);
+}
+/** Layered earth strata for the floating island's underside. */
+export function strataTexture(): THREE.Texture {
+  return pixCanvas(64, 32, (g) => {
+    const pal = ['#2a1e1a', '#4a3a30', '#6a5444', '#8a7056', '#5a7a4a'];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
+      const band = Math.floor((y + Math.sin(x * 0.2) * 1.5 + hsh(x >> 2, 0, 3) * 2) / 4);
+      let k = 1 + (band % 3);
+      if (y < 3) k = 4;
+      if (hsh(x, y, 4) > 0.92) k = Math.max(0, k - 1);
+      if (((y + (x >> 3)) & 7) === 0) k = 0;
+      g.fillStyle = pal[k]; g.fillRect(x, y, 1, 1);
+    }
+  }, [24, 4]);
 }
