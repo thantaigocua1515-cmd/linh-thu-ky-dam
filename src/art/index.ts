@@ -20,11 +20,13 @@ export function speciesFrames(id: string, size: number, mode: Mode, n?: number):
 
 import { human, HUMANS, SEAT_Y, type View } from './humans';
 import { R } from './rig';
+import { isAuthored, authoredFrames, authoredRider, A_SEAT } from './authored';
 import type { V } from './rig';
 
 export const HERO_H = 1.75;
 const HW = 52;
 export function humanFrames(key: string, view: View, mode: Mode, n = FRAMES[mode]): Painted[] {
+  if (isAuthored(key)) return authoredFrames(key, view, mode);
   const H = Math.round(HERO_H * PPU * PAD), k = H / 64, W = Math.round(HW * k);
   const out: Painted[] = [];
   for (let i = 0; i < n; i++) {
@@ -65,6 +67,7 @@ export function rideFrames(mountId: string, size: number, heroKey: string): Ride
       mc.C(add(an.saddle, [-sw * 0.8, 6]), add(an.saddle, [sw * 0.65, 5.6]), 0.8, 0.8, GOLD, 5.31, { ...o, line: false, spec: 1 });
       mc.E(add(an.saddle, [0, -0.6]), sw * 0.75, 2.6, 0, SADDLE, 5.32, { ...o, bevel: 1.5, spec: 1 });
       mc.C(add(an.saddle, [-sw * 0.7, -2.5]), add(an.saddle, [-sw * 0.55, 0]), 1.2, 1.4, SADDLE, 5.33, { ...o, bevel: 1 });
+      if (isAuthored(heroKey)) { res[mode].push(authoredRide(mc, W, H, seat, rein, km, pose, authoredRider(heroKey, mode, i, n))); continue; }
       // rider: pelvis on the seat, sharing the mount's gait phase
       const rc = new Ctx(kh, seat[0] - 32 * kh, seat[1] - SEAT_Y * kh);
       const hand = human(rc, pose, 'side', HUMANS[heroKey], {
@@ -74,15 +77,28 @@ export function rideFrames(mountId: string, size: number, heroKey: string): Ride
       mc.parts.push(...rc.parts);
       const hp = rc.px(hand);
       // reins: sagging strap from hand to the mount's mouth
-      const mid: V = [(hp[0] + rein[0]) / 2, Math.max(hp[1], rein[1]) + 2 * km + (mode === 'move' ? Math.sin(pose.p * 2) * 0.8 : 0)];
-      const pc = new Ctx(1);
-      pc.T([hp, [(hp[0] + mid[0]) / 2, (hp[1] + mid[1]) / 2 + 0.6], mid, [(mid[0] + rein[0]) / 2, (mid[1] + rein[1]) / 2 + 0.6], rein], [0.6, 0.6, 0.6, 0.6, 0.6], REIN, 7.5, { ...o, line: false, flat: true });
-      pc.E(rein, 1.2, 1.2, 0, GOLD, 7.51, { ...o, line: false, spec: 1 });
-      mc.parts.push(...pc.parts);
+      mc.parts.push(...reins(hp, rein, km, pose, o).parts);
       const pt = paint(W, H, mc.parts);
       res[mode].push(pt);
     }
   }
   return res;
+}
+function reins(hp: V, rein: V, km: number, pose: { mode: Mode; p: number }, o: { alpha: number }): Ctx {
+  const mid: V = [(hp[0] + rein[0]) / 2, Math.max(hp[1], rein[1]) + 2 * km + (pose.mode === 'move' ? Math.sin(pose.p * 2) * 0.8 : 0)];
+  const pc = new Ctx(1);
+  pc.T([hp, [(hp[0] + mid[0]) / 2, (hp[1] + mid[1]) / 2 + 0.6], mid, [(mid[0] + rein[0]) / 2, (mid[1] + rein[1]) / 2 + 0.6], rein], [0.6, 0.6, 0.6, 0.6, 0.6], REIN, 7.5, { ...o, line: false, flat: true });
+  pc.E(rein, 1.2, 1.2, 0, GOLD, 7.51, { ...o, line: false, spec: 1 });
+  return pc;
+}
+/** Hand-drawn rider: far leg behind the mount, body over the saddle, reins from the drawn hand. */
+function authoredRide(mc: Ctx, W: number, H: number, seat: V, rein: V, km: number, pose: { mode: Mode; p: number }, r: ReturnType<typeof authoredRider>): Painted {
+  const mount = paint(W, H, mc.parts);
+  const ox = Math.round(seat[0] - A_SEAT[0]), oy = Math.round(seat[1] - A_SEAT[1]);
+  const strap = paint(W, H, reins([r.hand[0] + ox + 0.5, r.hand[1] + oy + 0.5], rein, km, pose, { alpha: 255 }).parts);
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const g = out.getContext('2d')!;
+  g.drawImage(r.far.color, ox, oy); g.drawImage(mount.color, 0, 0); g.drawImage(r.body.color, ox, oy); g.drawImage(strap.color, 0, 0);
+  return { color: out, glow: mount.glow };
 }
 function add(a: V, b: V): V { return [a[0] + b[0], a[1] + b[1]]; }
