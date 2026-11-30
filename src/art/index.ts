@@ -20,7 +20,7 @@ export function speciesFrames(id: string, size: number, mode: Mode, n?: number):
 
 import { human, HUMANS, SEAT_Y, type View } from './humans';
 import { R } from './rig';
-import { isAuthored, authoredFrames, authoredRider, A_SEAT } from './authored';
+import { isAuthored, authoredFrames, authoredRider } from './authored';
 import type { V } from './rig';
 
 export const HERO_H = 1.75;
@@ -94,7 +94,7 @@ function reins(hp: V, rein: V, km: number, pose: { mode: Mode; p: number }, o: {
 /** Hand-drawn rider: far leg behind the mount, body over the saddle, reins from the drawn hand. */
 function authoredRide(mc: Ctx, W: number, H: number, seat: V, rein: V, km: number, pose: { mode: Mode; p: number }, r: ReturnType<typeof authoredRider>): Painted {
   const mount = paint(W, H, mc.parts);
-  const ox = Math.round(seat[0] - A_SEAT[0]), oy = Math.round(seat[1] - A_SEAT[1]);
+  const ox = Math.round(seat[0] - r.seat[0]), oy = Math.round(seat[1] - r.seat[1]);
   const strap = paint(W, H, reins([r.hand[0] + ox + 0.5, r.hand[1] + oy + 0.5], rein, km, pose, { alpha: 255 }).parts);
   const out = document.createElement('canvas'); out.width = W; out.height = H;
   const g = out.getContext('2d')!;

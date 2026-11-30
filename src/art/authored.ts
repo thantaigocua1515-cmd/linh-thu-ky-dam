@@ -4,10 +4,10 @@ import type { Mode } from './rig';
 import type { View } from './humans';
 import { AUTHORED_HEROES } from './authoredData';
 
-export const AW = 52, AH = 64;
-/** Rider pelvis (sheet pixels) that sits on the mount's saddle point. */
-export const A_SEAT: [number, number] = [28, 46];
-const TOK = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const AW = 64, AH = 64;
+let tok = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+for (let c = 0xc0; c < 0x180; c++) tok += String.fromCharCode(c);
+const TOK = tok;
 const MODE_TAG: Record<Mode, string> = { idle: 'idle', move: 'walk', atk: 'atk' };
 const cache = new Map<string, Painted>();
 
@@ -51,8 +51,8 @@ export function authoredFrames(key: string, view: View, mode: Mode): Painted[] {
   return AUTHORED_HEROES[key].tags[tag].map((_, i) => decode(key, tag, i));
 }
 
-/** Seated rider frame for a mount frame: far leg (drawn behind the mount), body, and rein hand. */
+/** Seated rider frame for a mount frame: far leg (drawn behind the mount), body, rein hand and pelvis seat point. */
 export function authoredRider(key: string, mode: 'idle' | 'move', i: number, n: number) {
   const s = AUTHORED_HEROES[key], tag = 'ride_' + mode, m = s.tags[tag].length, j = Math.floor((i / n) * m) % m;
-  return { far: decode(key, 'ridefar_' + mode, j), body: decode(key, tag, j), hand: s.hands[tag][j] };
+  return { far: decode(key, 'ridefar_' + mode, j), body: decode(key, tag, j), hand: s.hands[tag][j], seat: s.seat };
 }
