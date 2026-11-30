@@ -49,6 +49,27 @@ export class SheetFx {
   meta(id: string): Meta | undefined { return this.index[id]; }
   /** Natural aspect (h/w) of a sheet. */
   aspect(id: string): number { const m = this.index[id]; return m ? m.h / m.w : 1; }
+  /** Static HUD icon from the sheet's peak frame, cropped to its opaque bounds. */
+  icon(id: string, size = 48): HTMLCanvasElement {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const m = this.index[id]; if (!m) return c;
+    const img = new Image();
+    img.onload = () => {
+      const t = document.createElement('canvas'); t.width = m.w; t.height = m.h;
+      const tg = t.getContext('2d', { willReadFrequently: true }); const g = c.getContext('2d'); if (!tg || !g) return;
+      const f = Math.floor(m.frames * 0.4);
+      tg.drawImage(img, (f % m.cols) * m.w, Math.floor(f / m.cols) * m.h, m.w, m.h, 0, 0, m.w, m.h);
+      const d = tg.getImageData(0, 0, m.w, m.h).data;
+      let x0 = m.w, y0 = m.h, x1 = 0, y1 = 0;
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (d[(y * m.w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < x0) { x0 = 0; y0 = 0; x1 = m.w - 1; y1 = m.h - 1; }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = size / Math.max(bw, bh), w = bw * k, hh = bh * k;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(t, x0, y0, bw, bh, (size - w) / 2, (size - hh) / 2, w, hh);
+    };
+    img.src = BASE + id + '.webp';
+    return c;
+  }
   preload(ids: Iterable<string>): void { for (const id of ids) this.load(id); }
   private load(id: string): THREE.Texture | null {
     const t = this.tex.get(id);

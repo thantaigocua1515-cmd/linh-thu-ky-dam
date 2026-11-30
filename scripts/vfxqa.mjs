@@ -37,7 +37,7 @@ for (const sp of species) {
   await p.waitForTimeout(800);
   for (let k = 0; k < names.length; k++) {
     await p.evaluate((k) => { const g = window.__ltkd.game; const a = g.fighters[0]; a.cds.fill(0); a.skillCd = 0; a.atkCd = 9; const foes = g.wilds.filter((w) => !w.dead); const t = foes[0]; g.combat.cast(a, a.skills[k], a.beast.lvl, t, foes, [g.hero, a]); a.useSkill(k); }, k);
-    for (const [i, ms] of [[0, 120], [1, 250], [2, 350], [3, 500]].entries()) { await p.waitForTimeout(ms[1]); if (k < 4) await shot(`${sp}-s${k}-f${i}`); }
+    for (const [i, ms] of [[0, 120], [1, 250], [2, 350], [3, 500]].entries()) { await p.waitForTimeout(ms[1]); await shot(`${sp}-s${k}-f${i}`); }
     await p.waitForTimeout(600);
   }
   await p.evaluate(() => { const g = window.__ltkd.game; for (const w of g.wilds) if (w.side === 'wild') w.setHp(0); g.combat.clear?.(); });

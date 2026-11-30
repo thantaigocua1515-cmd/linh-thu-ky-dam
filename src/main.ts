@@ -1,5 +1,7 @@
 import './styles.css';
 if (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touchdev');
+const editable = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input,textarea,select,[contenteditable="true"]');
+for (const ev of ['contextmenu', 'selectstart', 'dragstart'] as const) document.addEventListener(ev, (e) => { if (!editable(e.target)) e.preventDefault(); }, { capture: true });
 import { Game } from './game/Game';
 import { paintAll, spriteURL } from './render/sprites';
 import { loadSave, newSave, writeSave, type Save } from './state/save';

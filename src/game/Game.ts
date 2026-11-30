@@ -1,5 +1,5 @@
 import { SheetFx } from '../render/vfxsheet';
-import { fxOf } from '../data/skills';
+import { fxOf, HERO_SKILLS, skillCd } from '../data/skills';
 import { ITEM, ITEMS, rollGear, SELL_PRICE, type ItemDef, type Gear } from '../data/items';
 import { migrateInv, count, addItem, takeItem } from '../state/inv';
 import { NATURES, PASSIVES } from '../data/beast';
@@ -74,6 +74,8 @@ export class Game implements GameApi {
   readonly stickV = new THREE.Vector2();
   touchAtk = false;
   heroTarget: Unit | null = null;
+  private readonly heroCds = HERO_SKILLS.map(() => 0);
+  private readonly heroCdFrac = HERO_SKILLS.map(() => -1);
   readonly targetRing: THREE.Mesh;
   capture: Capture | null = null;
   private zoneKey = ''; private netT = 0; private miniT = 0; private saveT = 0; private spawnT = 0; private prevHp = 1;
@@ -129,6 +131,11 @@ export class Game implements GameApi {
     this.ambient = this.makeAmbient(); this.scene.add(this.ambient);
     this.net = new Net(() => this.save);
     this.hud = new Hud(ui, save.hero, (k) => this.menu(k), (k, d) => this.touchAction(k, d));
+    void this.sheets.ready.then(() => {
+      const ids = HERO_SKILLS.flatMap((s) => [s.fx.cast, s.fx.hit, s.fx.area, s.fx.self, s.fx.status]).filter((v): v is string => !!v && this.sheets.has(v));
+      this.sheets.preload(ids);
+      this.hud.setHeroSkills(HERO_SKILLS.map((s) => ({ name: s.name, desc: s.desc, unlock: s.unlock, icon: this.sheets.icon(s.fx.hit && s.kind !== 'bolt' ? s.fx.area ?? s.fx.hit : s.fx.cast ?? s.fx.hit ?? s.fx.area ?? s.fx.self ?? '') })));
+    });
     this.panels = new Panels(ui, this);
     this.spawnNpcs();
     this.rebuildTeam();
@@ -517,11 +524,21 @@ export class Game implements GameApi {
       else if (k === 'r') this.toggleRide(); else if (k === 'h') this.useFruit();
       else if (k === 'i') this.menu('bag');
       else if (k === 'b') this.menu('beasts'); else if (k === 'n') this.menu('dex'); else if (k === 'm') this.menu('map');
+      else if (k >= '1' && k <= '8') this.castHero(+k - 1);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());
     this.canvas.addEventListener('wheel', (e) => { this.zoom = THREE.MathUtils.clamp(this.zoom + Math.sign(e.deltaY) * 0.08, 0.65, 1.5); }, { passive: true });
     this.canvas.addEventListener('pointerdown', () => this.sfx.unlock());
+    const pts = new Map<number, { x: number; y: number }>(); let pinch = 0;
+    const spread = () => { const [a, b] = [...pts.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
+    this.canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = spread(); });
+    this.canvas.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+      const d = spread(); if (pinch > 0 && d > 0) { this.zoom = THREE.MathUtils.clamp(this.zoom * pinch / d, 0.65, 1.5); pinch = d; }
+    });
+    const lift = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = spread(); };
+    this.canvas.addEventListener('pointerup', lift); this.canvas.addEventListener('pointercancel', lift);
     const st = this.hud.stick, knob = st.firstElementChild as HTMLElement;
     let pid = -1;
     const mv = (e: PointerEvent) => {
@@ -539,6 +556,7 @@ export class Game implements GameApi {
     this.sfx.unlock();
     if (k === 'atk') { this.touchAtk = down; return; }
     if (!down) return;
+    if (k.startsWith('hs')) { this.castHero(+k.slice(2)); return; }
     if (k === 'f') this.actF(); else if (k === 'q') this.actSkill(0); else if (k === 'e') this.actSkill(1); else if (k === 'r') this.toggleRide(); else if (k === 'h') this.useFruit();
   }
   menu(k: string): void {
@@ -604,7 +622,25 @@ export class Game implements GameApi {
     if (t) { t.aggro = true; this.tg.set(a, t); }
     this.combat.cast(a, sk, a.beast.lvl, t, foes, this.allies());
     a.useSkill(j);
-    this.toast(beastName(a.beast) + ': ' + sk.name, j === 3 ? 'good' : '');
+    this.toast(beastName(a.beast) + ': ' + sk.name, j === a.skills.length - 1 ? 'good' : '');
+  }
+  private castHero(i: number): void {
+    const sk = HERO_SKILLS[i], h = this.hero;
+    if (!sk || h.dead) return;
+    if (this.mode === 'duel') { this.toast('Đấu thú: chỉ linh thú ra trận', 'warn'); return; }
+    const lv = this.save.lvl;
+    if (lv < sk.unlock) { this.toast(`${sk.name} — mở ở cấp ${sk.unlock}`, 'warn'); return; }
+    if (this.heroCds[i] > 0 || h.stun > 0) return;
+    const pool = this.mode === 'world' ? this.wilds.filter((w) => !w.dead && this.capture?.a !== w) : this.foes();
+    const cur = this.heroTarget as Actor | null;
+    const t = cur && !cur.dead && cur.pos.distanceTo(h.pos) < 16 ? cur : this.nearestFoe(h.pos, 14, pool);
+    const self = sk.kind === 'heal' || sk.kind === 'shield' || sk.kind === 'buff';
+    if (!t && !self) { this.toast('Không có mục tiêu'); return; }
+    if (t) { this.heroTarget = t; t.aggro = true; h.face(t.pos.x - h.pos.x, t.pos.z - h.pos.z); h.lunge(t.pos.x - h.pos.x); } else h.lunge(0);
+    if (sk.kind === 'heal') for (const u of this.allies()) { u.poison = 0; u.slow = 0; }
+    this.combat.cast(h, sk, lv, t, pool, this.allies());
+    this.heroCds[i] = skillCd(sk, lv);
+    this.toast('Công pháp: ' + sk.name, i === HERO_SKILLS.length - 1 ? 'good' : '');
   }
   private readonly tg = new Map<Actor, Unit>();
 
@@ -783,6 +819,7 @@ export class Game implements GameApi {
     s.xp += n;
     while (s.xp >= xpNeed(s.lvl) * 2) {
       s.xp -= xpNeed(s.lvl) * 2; s.lvl++;
+      for (const k of HERO_SKILLS) if (k.unlock === s.lvl) this.toast('Lĩnh ngộ công pháp: ' + k.name, 'good');
       this.hero.setLevel(s.lvl); this.hero.setHp(this.hero.st.hp);
       this.hud.showBanner('Thăng cấp!', `Ngự Thú Sư cấp ${s.lvl}`); this.sfx.play('level');
       this.sheets.play('ui/level-up', this.hero.pos, { width: 3, follow: (o) => o.set(this.hero.pos.x, this.groundY(this.hero.pos.x, this.hero.pos.z), this.hero.pos.z) });
@@ -1095,7 +1132,7 @@ export class Game implements GameApi {
   private toastCd = 0;
   private updateHero(dt: number): void {
     const h = this.hero;
-    h.atkCd -= dt; this.fruitCd -= dt; this.speedT = Math.max(0, this.speedT - dt); this.lureT = Math.max(0, this.lureT - dt); this.combat.tickStatus(h, dt);
+    h.atkCd -= dt; for (let i = 0; i < this.heroCds.length; i++) this.heroCds[i] -= dt; this.fruitCd -= dt; this.speedT = Math.max(0, this.speedT - dt); this.lureT = Math.max(0, this.lureT - dt); this.combat.tickStatus(h, dt);
     let ix = 0, iz = 0;
     const k = this.keys;
     if (k.has('w') || k.has('arrowup')) iz -= 1; if (k.has('s') || k.has('arrowdown')) iz += 1;
@@ -1220,6 +1257,8 @@ export class Game implements GameApi {
   private updateHud(full = false): void {
     const s = this.save, h = this.hero;
     this.hud.setHero(s.name, s.lvl, h.hp / h.st.hp, s.xp / (xpNeed(s.lvl) * 2));
+    for (let i = 0; i < HERO_SKILLS.length; i++) { const s = HERO_SKILLS[i]; this.heroCdFrac[i] = this.save.lvl < s.unlock ? -1 : Math.max(0, this.heroCds[i]) / skillCd(s, this.save.lvl); }
+    this.hud.updateHeroSkills(this.heroCdFrac, this.mode === 'duel');
     this.hud.updateTeam([this.mountA, ...this.fighters].map((a) => a ? { hp: a.hp / a.st.hp, cd: a === this.mountA ? 0 : a.cdFrac(), fainted: a.dead } : { hp: 0, cd: 0, fainted: false }));
     if (!full && this.frame % 6 !== 0) return;
     this.hud.setItems(s.gold, s.items.phu + s.items.phuCao + s.items.phuThan, s.items.qua);

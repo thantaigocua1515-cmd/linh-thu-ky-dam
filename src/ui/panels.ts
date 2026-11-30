@@ -321,8 +321,9 @@ export class Panels {
   help(): void {
     const bd = this.frame('Hướng Dẫn · Cài Đặt', ICON.cog);
     bd.innerHTML = `<div class="help">
-      <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>Q</kbd> <kbd>E</kbd> tuyệt kỹ thú chiến</p>
-      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>R</kbd> cưỡi / xuống thú · <kbd>H</kbd> Linh Quả hồi máu đội · <kbd>Q</kbd>/<kbd>E</kbd> kỹ năng (mỗi loài 4 kỹ năng, mở ở Lv1/8/16/25)</p>
+      <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>1</kbd>–<kbd>8</kbd> 8 công pháp của Ngự Thú Sư (mở dần ở cấp 1/2/4/6/9/12/16/20)</p>
+      <p><b>Điện thoại:</b> cần điều khiển bên trái để đi · nút đỏ tấn công · 8 ô công pháp phía trên cụm nút · chạm thẻ linh thú ở dưới để dùng kỹ năng (Q/E) hoặc cưỡi (R) · chạm dòng gợi ý giữa màn hình để nói chuyện / thu phục · chụm 2 ngón để thu phóng · các nút góc trên mở Linh Thú, Túi Đồ, Đồ Giám, Bản Đồ.</p>
+      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>R</kbd> cưỡi / xuống thú · <kbd>H</kbd> Linh Quả hồi máu đội · <kbd>Q</kbd>/<kbd>E</kbd> kỹ năng (mỗi loài 8 kỹ năng, mở ở Lv1/4/8/12/16/20/25/30)</p>
       <p><kbd>B</kbd> Linh Thú · <kbd>I</kbd> Túi Đồ · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>
       <p><b>Vòng chơi:</b> săn và thu phục linh thú → đưa vào Linh Thú Viên để tự sản xuất tài nguyên → bán tài nguyên, mở rộng Viên và lò ấp → mang 1 thú cưỡi + 2 thú chiến càn quét phụ bản → giao dịch và đấu với người chơi khác ở Vân Lâm Thành.</p>
       <p><b>Ngũ hành:</b> Hỏa khắc Kim/Mộc/Độc · Thủy khắc Hỏa/Thổ · Mộc khắc Thổ/Thủy · Thổ khắc Thủy/Lôi/Hỏa · Lôi khắc Thủy/Phong · Phong khắc Độc/Mộc · Độc khắc Mộc/Thủy · Kim khắc Mộc/Quang · Quang khắc Độc/Lôi (×1.5).</p>

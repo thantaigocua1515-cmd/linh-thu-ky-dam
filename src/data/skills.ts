@@ -19,7 +19,7 @@ export interface BeastSkill {
 const K = (id: string, name: string, kind: SkillKind, unlock: number, power: number, cd: number, radius: number, desc: string, fx: SkillFx, extra: Partial<BeastSkill> = {}): BeastSkill =>
   ({ id, name, kind, unlock, power, cd, radius, desc, fx, ...extra });
 
-export const UNLOCKS = [1, 8, 16, 25] as const;
+export const UNLOCKS = [1, 4, 8, 12, 16, 20, 25, 30] as const;
 
 export const SKILLS: Record<string, BeastSkill[]> = {
   linhho: [
@@ -128,6 +128,125 @@ export const SKILLS: Record<string, BeastSkill[]> = {
     K('b3c', 'Niết Bàn Diễm Trụ', 'strike', 1, 2.8, 9, 3, 'Cột lửa niết bàn', { area: 'fire/flame-pillar', hit: 'explosions/big-explosion', scale: 1.4 }, { status: 'burn' }),
   ],
 };
+
+/** Second half of every set (Lv4/12/20/30) — merged and sorted into SKILLS below. */
+const EXTRA: Record<string, BeastSkill[]> = {
+  linhho: [
+    K('lh5', 'Hồ Ảnh Phân Thân', 'buff', 4, 0, 12, 6, 'Tách ra ảo ảnh, cả đội tăng 25% công', { cast: 'arcane/blink-out', status: 'status/haste' }),
+    K('lh6', 'Mị Hồn Đoạt Phách', 'strike', 12, 2.6, 9, 2.2, 'Rút hồn phách mục tiêu, khiến nó choáng váng', { area: 'shadow/soul-drain', hit: 'arcane/mana-burst', scale: 1 }, { status: 'stun' }),
+    K('lh7', 'Phong Nhận Liên Hoàn', 'bolt', 20, 2.8, 8, 1.2, 'Sáu lưỡi gió xoáy chém liên hoàn', { cast: 'arcane/spell-charge', hit: 'melee/dagger-flurry', scale: 0.8 }, { hits: 6 }),
+    K('lh8', 'Thiên Hồ Hóa Thân', 'nova', 30, 3.8, 18, 7, 'Chân thân: hóa Cửu Vĩ Thiên Hồ, cuồng phong quét sạch cả vùng', { cast: 'arcane/spell-charge', area: 'nature/tornado', hit: 'arcane/mana-burst', scale: 1.5, tint: '#bfe8ff' }, { status: 'stun' }),
+  ],
+  truchung: [
+    K('th5', 'Trúc Côn Tảo Địa', 'nova', 4, 1.6, 7, 3.2, 'Quét gậy trúc sát đất, làm chậm kẻ địch', { hit: 'melee/spear-sweep', area: 'impacts/ground-slam', scale: 0.9 }, { status: 'slow' }),
+    K('th6', 'Hùng Bá Nộ Hống', 'buff', 12, 0, 13, 6, 'Gầm vang núi rừng, cả đội nổi cuồng nộ', { cast: 'status/rage', status: 'status/rage' }),
+    K('th7', 'Trúc Tiễn Loạn Vũ', 'rain', 20, 2.6, 11, 4.5, 'Trúc nhọn như mưa tên cắm xuống', { area: 'nature/leaf-storm', hit: 'nature/earth-spike', scale: 1 }, { hits: 8 }),
+    K('th8', 'Thái Sơn Áp Đỉnh', 'strike', 30, 4.0, 18, 4, 'Chân thân: nhảy vọt lên trời, giáng xuống như núi Thái Sơn', { cast: 'impacts/heavy-landing', area: 'nature/boulder', hit: 'melee/hammer-smash', scale: 1.5 }, { status: 'stun', hits: 2 }),
+  ],
+  loiung: [
+    K('lu5', 'Lôi Dực Trảm', 'dash', 4, 1.9, 6, 2.4, 'Sải cánh tích điện lao xuyên đội hình', { self: 'lightning/electrified', hit: 'melee/claw-swipe', scale: 0.9 }),
+    K('lu6', 'Lôi Quang Xạ', 'beam', 12, 2.6, 9, 1.4, 'Tia lôi quang xuyên thẳng mọi kẻ cản đường', { cast: 'arcane/arcane-beam', hit: 'lightning/zap-hit', tint: '#d0a8ff' }, { hits: 3, status: 'stun' }),
+    K('lu7', 'Lôi Cầu Phong Bạo', 'vortex', 20, 2.4, 12, 4, 'Cầu sét hút kẻ địch vào rồi nổ tung', { area: 'lightning/ball-lightning', hit: 'lightning/thunderclap' }, { status: 'stun' }),
+    K('lu8', 'Cửu Tiêu Lôi Kiếp', 'rain', 30, 4.0, 18, 6, 'Chân thân: mây lôi kiếp giáng mười hai đạo thiên lôi', { cast: 'lightning/charge-up', area: 'lightning/storm-cloud', hit: 'lightning/lightning-strike', scale: 1.3 }, { hits: 12, status: 'stun' }),
+  ],
+  thanhloc: [
+    K('tl5', 'Lộc Minh Thanh Âm', 'shield', 4, 0.4, 10, 5, 'Tiếng hươu ngân tạo khiên hoa cho đồng đội', { self: 'holy/halo', status: 'holy/divine-shield' }),
+    K('tl6', 'Hoa Đằng Triền', 'vortex', 12, 1.6, 11, 4, 'Dây hoa trói chặt kẻ địch lại một chỗ', { area: 'nature/root-snare', hit: 'nature/vine-whip' }, { status: 'slow' }),
+    K('tl7', 'Linh Lộc Thánh Quang', 'strike', 20, 2.8, 10, 2.8, 'Gạc hoa phóng thánh quang xuống mục tiêu', { area: 'holy/holy-pillar', hit: 'nature/healing-bloom', scale: 1.1, tint: '#d8ffc8' }),
+    K('tl8', 'Vạn Mộc Hồi Xuân', 'heal', 30, 0.9, 22, 9, 'Chân thân: hồi sinh khí trời đất, hồi gần đầy máu cả đội', { cast: 'holy/resurrection', area: 'holy/heal-aoe', status: 'holy/blessing', scale: 1.4 }),
+  ],
+  phongthu: [
+    K('pt5', 'Tật Phong Bộ', 'buff', 4, 0, 11, 6, 'Gió lành thổi qua, đội tăng công và tốc', { cast: 'nature/tornado', status: 'status/haste' }),
+    K('pt6', 'Phong Đao Loạn Vũ', 'bolt', 12, 2.2, 6, 1.2, 'Năm phong đao xoáy cắt mục tiêu', { hit: 'melee/dagger-flurry', scale: 0.6 }, { hits: 5 }),
+    K('pt7', 'Hồi Toàn Trảm', 'nova', 20, 2.4, 9, 3.4, 'Xoay tròn như con quay, chém mọi thứ xung quanh', { area: 'melee/spin-slash', hit: 'impacts/hit-spark', scale: 1.1 }),
+    K('pt8', 'Phong Thần Giáng Lâm', 'rain', 30, 3.6, 17, 6, 'Chân thân: vạn đạo phong nhận từ trời trút xuống', { cast: 'arcane/spell-charge', area: 'nature/tornado', hit: 'melee/sword-slash', scale: 1.3, tint: '#c8fff0' }, { hits: 12 }),
+  ],
+  docthiem: [
+    K('dt5', 'Độc Bào Bạo', 'bolt', 4, 1.8, 6, 1.2, 'Phun ba bọc độc nổ tung khi trúng', { hit: 'nature/acid-splash', scale: 0.7 }, { hits: 3, status: 'poison' }),
+    K('dt6', 'Thiềm Minh Chấn', 'nova', 12, 1.8, 10, 4.5, 'Tiếng ộp chấn động làm choáng xung quanh', { area: 'water/splash', hit: 'impacts/blunt-hit', scale: 1.2, tint: '#d8ff8a' }, { status: 'stun' }),
+    K('dt7', 'Kim Tiền Phệ Hồn', 'strike', 20, 2.8, 11, 2.4, 'Đồng xu vàng hút hồn, rút máu mục tiêu', { area: 'shadow/life-steal', hit: 'spawn/coin-drop', scale: 1 }, { status: 'poison' }),
+    K('dt8', 'Vạn Độc Quy Tông', 'vortex', 30, 3.8, 18, 5.5, 'Chân thân: độc vực khổng lồ nuốt chửng kẻ địch', { cast: 'nature/spore-burst', area: 'shadow/shadow-flames', hit: 'shadow/dark-explosion', scale: 1.5, tint: '#b8ff7a' }, { status: 'poison' }),
+  ],
+  thuymang: [
+    K('tm5', 'Băng Lăng Tiễn', 'bolt', 4, 2.0, 6, 1.2, 'Ba mũi băng lăng làm chậm mục tiêu', { hit: 'ice/ice-shatter', scale: 0.6 }, { hits: 3, status: 'slow' }),
+    K('tm6', 'Hàn Băng Địa Thứ', 'quake', 12, 2.4, 10, 6, 'Gai băng trồi lên thành hàng phía trước', { area: 'ice/frost-nova', hit: 'ice/ice-spikes', scale: 1 }, { status: 'slow' }),
+    K('tm7', 'Thủy Lao Phong Ấn', 'strike', 20, 2.6, 12, 2.6, 'Đóng băng mục tiêu trong khối hàn băng', { area: 'ice/freeze', hit: 'ice/snowflake-burst', scale: 1 }, { status: 'stun' }),
+    K('tm8', 'Băng Hải Long Thần', 'vortex', 30, 4.0, 19, 6, 'Chân thân: lốc băng bão tuyết đóng băng cả chiến trường', { cast: 'water/geyser', area: 'ice/blizzard-vortex', hit: 'ice/frost-nova', scale: 1.5 }, { status: 'slow' }),
+  ],
+  linhdang: [
+    K('ld5', 'Hồn Hỏa Hộ Thân', 'shield', 4, 0.4, 10, 5, 'Hồn hỏa bọc quanh đồng đội làm khiên', { self: 'shadow/necro-skulls', status: 'holy/divine-shield', tint: '#a8e8ff' }),
+    K('ld6', 'Chiêu Hồn Thủ', 'vortex', 12, 1.8, 11, 3.6, 'Bàn tay âm hồn trồi lên giữ chặt kẻ địch', { area: 'shadow/grasping-hands', hit: 'shadow/curse' }, { status: 'stun' }),
+    K('ld7', 'U Minh Quang Cầu', 'bolt', 20, 3.2, 9, 1.4, 'Cầu u minh chậm rãi bay tới rồi nổ tung', { cast: 'arcane/arcane-orb', hit: 'shadow/dark-explosion', scale: 0.9 }, { hits: 2 }),
+    K('ld8', 'Bách Quỷ Dạ Hành', 'rain', 30, 3.8, 18, 6, 'Chân thân: trăm hồn đăng rơi xuống như sao băng', { cast: 'shadow/hex-sigil', area: 'shadow/eclipse', hit: 'holy/smite', scale: 1.3 }, { hits: 12, status: 'burn' }),
+  ],
+  docdiep: [
+    K('dd5', 'Điệp Lân Hộ Thể', 'shield', 4, 0.35, 10, 5, 'Phấn lân lấp lánh tạo màn chắn', { self: 'nature/spore-burst', status: 'holy/divine-shield', tint: '#ffb8f0' }),
+    K('dd6', 'Hấp Huyết Điệp', 'strike', 12, 2.4, 10, 2.4, 'Bầy bướm hút máu mục tiêu', { area: 'shadow/life-steal', hit: 'nature/acid-splash' }, { status: 'poison' }),
+    K('dd7', 'Mộng Yểm', 'nova', 20, 2.2, 13, 5, 'Ác mộng bao phủ, kẻ địch rơi vào mê man', { area: 'shadow/hex-sigil', hit: 'shadow/curse', scale: 1.1 }, { status: 'stun' }),
+    K('dd8', 'Hồ Điệp Mộng Cảnh', 'vortex', 30, 3.8, 18, 6, 'Chân thân: mộng cảnh nghìn bướm hút cạn sinh lực', { cast: 'arcane/spell-charge', area: 'shadow/soul-drain', hit: 'explosions/firework-burst', scale: 1.5, tint: '#ffb0f0' }, { status: 'poison' }),
+  ],
+  ngacthu: [
+    K('nt5', 'Ngạc Vĩ Tảo', 'nova', 4, 1.6, 7, 3.2, 'Đuôi cá sấu quất tròn', { hit: 'melee/whip-crack', area: 'water/splash' }, { status: 'slow' }),
+    K('nt6', 'Thủy Triều Kích', 'beam', 12, 2.4, 10, 1.6, 'Phun cột nước mạnh xuyên đội hình', { cast: 'water/water-jet', hit: 'water/wave-crash' }, { hits: 2 }),
+    K('nt7', 'Thạch Giáp Phản Kích', 'strike', 20, 2.8, 11, 2.8, 'Giáp đá bùng nổ, mảnh đá văng khắp nơi', { area: 'nature/boulder', hit: 'impacts/heavy-landing', scale: 1.1 }, { status: 'stun' }),
+    K('nt8', 'Hắc Thủy Đầm Long', 'vortex', 30, 3.8, 19, 6, 'Chân thân: xoáy nước đen kéo mọi kẻ địch xuống đáy đầm', { cast: 'water/geyser', area: 'water/whirlpool', hit: 'water/wave-crash', scale: 1.6, tint: '#9fe8d0' }, { status: 'slow' }),
+  ],
+  hoakylan: [
+    K('hk5', 'Liệt Diễm Hộ Thể', 'buff', 4, 0, 12, 6, 'Lửa thiêng bao quanh đội, tăng 25% công', { cast: 'fire/spirit-flame', status: 'status/burning' }),
+    K('hk6', 'Hỏa Long Quyển', 'vortex', 12, 2.6, 11, 4, 'Lốc xoáy lửa cuốn kẻ địch vào tâm', { area: 'fire/fire-tornado', hit: 'explosions/small-explosion' }, { status: 'burn' }),
+    K('hk7', 'Kỳ Lân Đạp Diễm', 'quake', 20, 2.8, 11, 7, 'Giẫm móng, dung nham nứt toác phía trước', { cast: 'impacts/heavy-landing', area: 'fire/fire-ring', hit: 'fire/flame-pillar', scale: 1 }, { status: 'burn' }),
+    K('hk8', 'Thánh Hỏa Phần Thiên', 'rain', 30, 4.2, 19, 6.5, 'Chân thân: mưa thiên thạch thánh hỏa thiêu rụi trời đất', { cast: 'arcane/magic-circle-cast', area: 'fire/meteor', hit: 'explosions/big-explosion', scale: 1.3 }, { hits: 10, status: 'burn' }),
+  ],
+  nhamquy: [
+    K('nq5', 'Nham Giáp Thuẫn', 'shield', 4, 0.45, 10, 4.5, 'Mai đá dung nham che chắn đồng đội', { self: 'impacts/shield-block', status: 'holy/divine-shield', tint: '#ffc890' }),
+    K('nq6', 'Thạch Phá Thiên', 'strike', 12, 2.6, 10, 2.6, 'Đá tảng từ trời rơi xuống', { area: 'nature/boulder', hit: 'explosions/dirt-explosion', scale: 1.1 }, { status: 'stun' }),
+    K('nq7', 'Dung Nham Phún', 'beam', 20, 2.8, 11, 1.6, 'Miệng núi lửa trên mai phun dòng nham thạch', { cast: 'fire/flamethrower', hit: 'explosions/small-explosion' }, { hits: 3, status: 'burn' }),
+    K('nq8', 'Huyền Vũ Trấn Sơn', 'quake', 30, 4.2, 19, 9, 'Chân thân: hóa Huyền Vũ, núi lửa phun trào xé toạc mặt đất', { cast: 'impacts/heavy-landing', area: 'nature/quake', hit: 'fire/flame-pillar', scale: 1.5 }, { status: 'stun' }),
+  ],
+  viemlang: [
+    K('vl5', 'Hỏa Nha Phệ', 'strike', 4, 2.0, 6, 2, 'Cắn xé bằng nanh lửa', { hit: 'melee/claw-swipe', area: 'fire/spirit-flame', scale: 0.9 }, { status: 'burn' }),
+    K('vl6', 'Lang Ảnh Tập Kích', 'dash', 12, 2.4, 8, 2.6, 'Hóa bóng sói lao vút qua kẻ địch', { self: 'arcane/blink-out', hit: 'melee/double-slash', tint: '#ffb070' }),
+    K('vl7', 'Liệt Hỏa Hoàn', 'nova', 20, 2.6, 10, 4.5, 'Vòng lửa bùng ra quanh thân', { area: 'fire/fire-ring', hit: 'status/burning', scale: 1.2 }, { status: 'burn' }),
+    K('vl8', 'Thiên Lang Khiếu Nguyệt', 'quake', 30, 4.2, 18, 9, 'Chân thân: tru dưới trăng máu, sóng lửa xé đất tiến về phía trước', { cast: 'shadow/eclipse', area: 'fire/fire-breath', hit: 'explosions/big-explosion', scale: 1.3 }, { status: 'burn' }),
+  ],
+  hoatuoc: [
+    K('ht5', 'Phượng Linh Chúc Phúc', 'buff', 4, 0, 12, 6, 'Lông vũ lửa ban phúc, cả đội tăng 25% công', { cast: 'holy/feather-burst', status: 'holy/blessing' }),
+    K('ht6', 'Hỏa Vũ Liên Xạ', 'bolt', 12, 2.6, 7, 1.2, 'Bắn năm cầu lửa liên tiếp', { cast: 'fire/fireball', hit: 'explosions/small-explosion', scale: 0.6 }, { hits: 5, status: 'burn' }),
+    K('ht7', 'Phượng Viêm Tuyền', 'vortex', 20, 2.6, 12, 4, 'Xoáy lửa phượng hoàng giam kẻ địch', { area: 'fire/fire-tornado', hit: 'fire/fire-ring' }, { status: 'burn' }),
+    K('ht8', 'Chu Tước Thiên Hỏa', 'nova', 30, 4.0, 19, 7, 'Chân thân: hóa Chu Tước, thiên hỏa bùng sáng như mặt trời', { cast: 'holy/feather-burst', area: 'holy/sunburst', hit: 'explosions/big-explosion', scale: 1.5, tint: '#ffc070' }, { status: 'burn' }),
+  ],
+  tinhthach: [
+    K('tt5', 'Tinh Phiến Phi', 'bolt', 4, 2.0, 6, 1.2, 'Bắn bốn mảnh tinh thể sắc lẹm', { hit: 'pickups/crystal-shard', scale: 0.7 }, { hits: 4 }),
+    K('tt6', 'Thạch Anh Kết Giới', 'buff', 12, 0, 13, 6, 'Kết giới thạch anh, đội tăng 25% công', { cast: 'arcane/rune-circle', status: 'holy/halo' }),
+    K('tt7', 'Tinh Thể Phong Bạo', 'rain', 20, 2.6, 11, 4.5, 'Mưa tinh thể nhọn trút xuống', { area: 'arcane/rune-circle', hit: 'ice/icicle-fall', scale: 1, tint: '#e0c0ff' }, { hits: 8 }),
+    K('tt8', 'Vạn Tinh Quy Nhất', 'vortex', 30, 4.0, 19, 6, 'Chân thân: hố đen tinh thể nuốt chửng rồi nổ tung', { cast: 'arcane/spell-charge', area: 'shadow/black-hole', hit: 'explosions/firework-burst', scale: 1.5, tint: '#e0b8ff' }, { status: 'stun' }),
+  ],
+  boss_truc: [
+    K('b1d', 'Long Trảo Tảo', 'nova', 1, 2.0, 7, 4, 'Long trảo quét quanh thân', { hit: 'melee/scythe-reap', area: 'nature/thorns', scale: 1.8 }, { status: 'slow' }),
+    K('b1e', 'Thanh Long Thổ Tức', 'beam', 1, 2.6, 9, 2, 'Phun luồng linh khí ngọc trúc', { cast: 'arcane/arcane-beam', hit: 'nature/earth-spike', tint: '#8affa8', scale: 1.4 }, { hits: 3 }),
+  ],
+  boss_dam: [
+    K('b2d', 'Xà Vĩ Trói', 'vortex', 1, 2.0, 9, 4.5, 'Thân rắn cuộn hút kẻ địch vào', { area: 'shadow/shadow-tendrils', hit: 'shadow/curse', scale: 1.6 }, { status: 'stun' }),
+    K('b2e', 'Độc Nha Phệ', 'strike', 1, 2.6, 7, 2.6, 'Ba đầu cùng cắn xuống', { area: 'shadow/life-steal', hit: 'nature/acid-splash', scale: 1.4 }, { status: 'poison', hits: 3 }),
+  ],
+  boss_lua: [
+    K('b3d', 'Viêm Dực Tảo', 'quake', 1, 2.4, 8, 9, 'Đôi cánh lửa quét đất thành rãnh nham', { area: 'fire/fire-breath', hit: 'fire/flame-pillar', scale: 1.4 }, { status: 'burn' }),
+    K('b3e', 'Hỏa Phượng Triệu Hồi', 'bolt', 1, 2.6, 7, 1.4, 'Sáu phượng hỏa nhỏ lao tới', { cast: 'fire/fireball', hit: 'explosions/small-explosion', scale: 0.9 }, { hits: 6, status: 'burn' }),
+  ],
+};
+for (const [k, l] of Object.entries(EXTRA)) SKILLS[k] = [...(SKILLS[k] ?? []), ...l].sort((a, b) => a.unlock - b.unlock);
+
+/** Hero (tu sĩ) Phù-Kiếm path: 8 skills unlocked by hero level, cast with keys 1–8 or the touch skill bar. */
+export const HERO_SKILLS: BeastSkill[] = [
+  K('hs1', 'Phù Kiếm Quyết', 'bolt', 1, 1.8, 3.5, 1.2, 'Ba lá phù hóa kiếm bay theo mục tiêu', { cast: 'arcane/spell-charge', hit: 'melee/sword-slash', scale: 0.7, tint: '#fff0b0' }, { hits: 3 }),
+  K('hs2', 'Thần Hành Bộ', 'dash', 2, 1.6, 6, 2.2, 'Thân pháp lướt gió, chém xuyên kẻ địch', { self: 'arcane/blink-out', hit: 'melee/double-slash', tint: '#fff0c8' }),
+  K('hs3', 'Kim Cang Phù', 'shield', 4, 0.35, 12, 6, 'Phù chú kim cang bảo hộ bản thân và linh thú', { self: 'holy/halo', status: 'holy/divine-shield' }),
+  K('hs4', 'Ngũ Lôi Chính Pháp', 'chain', 6, 1.8, 8, 6, 'Ngũ lôi phù dẫn sét lan qua năm mục tiêu', { cast: 'lightning/charge-up', hit: 'lightning/zap-hit', tint: '#fff2a0' }, { status: 'stun' }),
+  K('hs5', 'Hồi Xuân Chú', 'heal', 9, 0.3, 14, 7, 'Tụng chú hồi xuân, hồi máu cả đội và giải độc', { area: 'holy/heal-aoe', status: 'holy/heal' }),
+  K('hs6', 'Bát Quái Khốn Trận', 'vortex', 12, 1.8, 13, 4, 'Bày Bát Quái trận giam kẻ địch rồi kích nổ', { area: 'arcane/magic-circle-cast', hit: 'arcane/mana-burst', tint: '#ffe8a0' }, { status: 'stun' }),
+  K('hs7', 'Thiên Lôi Dẫn', 'strike', 16, 3.0, 12, 3, 'Dẫn thiên lôi giáng thẳng xuống mục tiêu', { area: 'lightning/lightning-strike', hit: 'lightning/thunderclap', scale: 1.2 }, { status: 'stun' }),
+  K('hs8', 'Vạn Kiếm Quy Tông', 'rain', 20, 3.6, 22, 6, 'Tuyệt học: vạn thanh phi kiếm từ trời trút xuống', { cast: 'arcane/magic-circle-cast', area: 'holy/holy-pillar', hit: 'melee/sword-slash', scale: 1.3, tint: '#fff4c0' }, { hits: 16 }),
+];
 
 /** Skill power grows ~3%/level past unlock; cooldown shortens slightly with level. */
 export function skillPower(s: BeastSkill, lvl: number): number { return s.power * (1 + Math.max(0, lvl - s.unlock) * 0.03); }
