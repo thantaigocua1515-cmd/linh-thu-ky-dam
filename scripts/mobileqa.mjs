@@ -13,7 +13,8 @@ await p.waitForFunction(() => window.__ltkd, null, { timeout: 40000 });
 await p.waitForTimeout(3000);
 const D = 'artifacts/qa/mobile/' + (land ? 'land-' : '');
 const counts = await p.evaluate(async () => {
-  const m = await import('/src/data/skills.ts');
+  const m = await import('/src/data/skills.ts').catch(() => null);
+  if (!m) return 'n/a (prod build)';
   return { hero: m.HERO_SKILLS.length, sp: Object.fromEntries(Object.entries(m.SKILLS).map(([k, v]) => [k, v.length])) };
 });
 console.log('skills', JSON.stringify(counts));
