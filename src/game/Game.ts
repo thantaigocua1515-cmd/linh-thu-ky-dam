@@ -1,4 +1,5 @@
 import { SheetFx } from '../render/vfxsheet';
+import { SkillVfx } from '../vfx/SkillVfx';
 import { fxOf, HERO_SKILLS, skillCd } from '../data/skills';
 import { ITEM, ITEMS, rollGear, SELL_PRICE, type ItemDef, type Gear } from '../data/items';
 import { migrateInv, count, addItem, takeItem } from '../state/inv';
@@ -51,6 +52,7 @@ export class Game implements GameApi {
   readonly fx = new Particles(7000);
   readonly combat: Combat;
   readonly sheets: SheetFx;
+  readonly vfx: SkillVfx;
   readonly world: World;
   readonly sun = new THREE.DirectionalLight('#fff2dc', 3.2);
   readonly hemi = new THREE.HemisphereLight('#cfe6ff', '#5a4a3a', 1.1);
@@ -114,8 +116,16 @@ export class Game implements GameApi {
     this.world = new World();
     this.scene.add(this.world.group);
     this.sheets = new SheetFx(this.scene, this.camera);
+    const sv = new THREE.Vector3();
+    this.vfx = new SkillVfx(this.scene, this.camera, (x, z) => this.groundY(x, z), this.lowEnd, (p, k, col) => {
+      if (this.vfx.reducedMotion) return;
+      sv.copy(p).project(this.camera);
+      if (Math.abs(sv.x) > 1.2 || Math.abs(sv.y) > 1.2) return;
+      this.post.shock(sv.x * 0.5 + 0.5, sv.y * 0.5 + 0.5, k, col, k >= 0.85);
+    });
     this.combat = new Combat({
-      scene: this.scene, fx: this.fx, camera: this.camera, sheets: this.sheets,
+      scene: this.scene, fx: this.fx, camera: this.camera, sheets: this.sheets, vfx: this.vfx,
+      hitstop: (t) => { this.hitStop = Math.max(this.hitStop, this.vfx.reducedMotion ? 0 : t); },
       groundY: (x, z) => this.groundY(x, z),
       onHit: (t, d, c, col, heal) => this.onHit(t, d, c, col, heal),
       onKill: (t, by) => this.onKill(t, by),
@@ -1371,6 +1381,7 @@ export class Game implements GameApi {
     if (this.hero.hp <= 0 && !this.hero.dead && this.mode !== 'duel') { this.hero.dead = true; this.heroDown(); }
     this.combat.update(dt);
     this.sheets.update(dt);
+    this.vfx.update(dt);
     this.fx.update(dt);
     this.updateEnv(dt);
     this.updateCamera(dt);
