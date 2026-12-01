@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Particles } from '../render/particles';
 import { glowTexture } from '../render/sprites';
+import { SkillFx, THEME } from '../render/skillfx';
 import { elementMult, ELEMENT_COLOR, type Element, type Stats, type Skill } from '../data/species';
 import type { Side } from './Actor';
 
@@ -46,7 +47,8 @@ export class Combat {
   private readonly timed: Timed[] = [];
   private readonly fxs: Fx[] = [];
   private readonly glow = glowTexture();
-  constructor(private readonly h: CombatHost) {}
+  readonly sfx: SkillFx;
+  constructor(private readonly h: CombatHost) { this.sfx = new SkillFx(h.scene, h.fx, h.camera, (x, z) => h.groundY(x, z)); }
 
   static mitigated(atk: number, def: number, pierce: boolean): number { const d = pierce ? def * 0.8 : def; return atk * (60 / (60 + d * 2.2)); }
 
@@ -163,12 +165,21 @@ export class Combat {
     const c = ELEMENT_COLOR[a.element];
     const fx = this.h.fx;
     const center = this.at(a, 0.4);
+    const el = a.element, th = THEME[el], X = this.sfx;
+    const track = (u: Unit, k = 0.5) => () => (u.alive ? this.at(u, k) : null);
+    X.flare(track(a, 0.55), 1.4 + a.height * 0.3, th.c2, 0.3);
     this.h.sfx('cast');
     fx.emit(center, 30, { color: c, color2: '#ffffff', speed: 2.5, up: 3, life: 0.7, size: 0.4, shape: 1, intensity: 2.5 });
     const inR = (p: THREE.Vector3, r: number) => foes.filter((f) => f.alive && Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < r + f.radius);
     switch (sk.kind) {
       case 'nova': {
         this.ring(a.pos, sk.radius, c, 0.55); this.ring(a.pos, sk.radius * 0.6, '#ffffff', 0.35);
+        X.sigil(a.pos, sk.radius, th.c, 1.4);
+        if (th.spikes) X.spikes(a.pos, sk.radius, 12, th.c, 0.9, 0.05, el === 'Hỏa' ? 2.2 : 1.5);
+        if (th.column) X.column(a.pos, 1.1, 5, th.c2, 0.6);
+        X.flare(this.at(a, 0.3), Math.min(4, sk.radius), th.c, 0.4, 0.02);
+        X.burst(center, el, 50, sk.radius * 0.6);
+        this.later(0.35, () => X.burst(center, el, 24, 0.4));
         fx.emit(center, 60, { color: c, color2: '#fff', speed: sk.radius * 2.2, up: 0.6, life: 0.6, size: 0.5, shape: 0, ring: 1, intensity: 2.4, drag: 2 });
         for (const f of inR(a.pos, sk.radius)) { this.damage(a, f, sk.power, c); if (a.element === 'Độc') { f.slow = 3; f.poison = 4; } }
         this.h.shake(0.3); this.h.sfx('boom');
@@ -177,20 +188,34 @@ export class Combat {
       case 'bolt': {
         const t = target && target.alive ? target : foes.find((f) => f.alive) ?? null;
         if (!t) break;
-        for (let i = 0; i < 3; i++) this.later(i * 0.14, () => { if (t.alive) this.shoot(a, t, sk.power / 2.2, c, 16, true, undefined, this.at(a, 0.8).add(new THREE.Vector3((i - 1) * 0.6, 0.3, 0))); });
+        X.sigil(a.pos, 1.6, th.c, 0.9);
+        for (let i = 0; i < 3; i++) {
+          const off = new THREE.Vector3((i - 1) * 0.6, 0.3, 0);
+          X.flare(() => (a.alive ? this.at(a, 0.8).add(off) : null), 1.1, th.c2, 0.22, i * 0.14);
+          this.later(i * 0.14, () => { if (t.alive) this.shoot(a, t, sk.power / 2.2, c, 16, true, (h) => { X.flare(this.at(h, 0.5), 2.4, th.c2, 0.28, 0, false); X.burst(this.at(h, 0.5), el, 14, 0.8); if (th.spikes && i === 2) X.spikes(h.pos, 1.2, 5, th.c, 0.6, 0, 1); }, this.at(a, 0.8).add(off)); });
+        }
         break;
       }
       case 'heal': {
         for (const u of allies) if (u.alive && Math.hypot(u.pos.x - a.pos.x, u.pos.z - a.pos.z) < sk.radius) {
           this.heal(u, u.st.hp * sk.power);
           fx.emit(this.at(u, 0.2), 24, { color: '#7dffa0', color2: '#fff6a8', speed: 0.6, up: 3.2, life: 1.1, size: 0.35, gravity: -1, shape: 1, intensity: 2 });
+          X.helix(track(u, 0.05), el, 2.5, (t, fn) => this.later(t, fn));
+          X.column(u.pos, 0.7, 3, '#5fe06a', 0.9, 0.1);
         }
         this.ring(a.pos, sk.radius, '#7dffa0', 0.8); this.h.sfx('heal');
+        X.sigil(a.pos, sk.radius, '#7dffa0', 1.8);
         break;
       }
       case 'shield': {
-        for (const u of allies) if (u.alive && Math.hypot(u.pos.x - a.pos.x, u.pos.z - a.pos.z) < sk.radius) { u.shield = u.st.hp * sk.power; this.bubble(u, c, 6); }
+        for (const u of allies) if (u.alive && Math.hypot(u.pos.x - a.pos.x, u.pos.z - a.pos.z) < sk.radius) {
+          u.shield = u.st.hp * sk.power;
+          X.hexShield(track(u, 0.45), Math.max(0.95, u.height * 0.75), th.c, 6, () => u.alive && u.shield > 0);
+          X.flare(this.at(u, 0.5), 2.6, th.c2, 0.3, 0.05);
+          X.sigil(u.pos, 1.3, th.c, 1.1, 0.05);
+        }
         this.ring(a.pos, sk.radius, c, 0.6); this.h.sfx('heal');
+        if (th.spikes) X.spikes(a.pos, 1.6, 8, th.c, 0.8, 0.05, 1.2);
         break;
       }
       case 'dash': {
@@ -200,6 +225,10 @@ export class Combat {
         const dir = new THREE.Vector3(t.pos.x - from.x, 0, t.pos.z - from.z).normalize();
         const len = Math.min(9, from.distanceTo(t.pos) + 2.5);
         const hit = new Set<Unit>();
+        const end = from.clone().addScaledVector(dir, len);
+        X.streak(from, end, 1.6, th.c, 0.55); X.streak(from, end, 0.6, th.c2, 0.35);
+        X.flare(this.at(a, 0.5), 2.4, th.c2, 0.25);
+        this.later(0.22, () => { X.flare(this.at(a, 0.5), 3, th.c, 0.3, 0, false); X.burst(this.at(a, 0.4), el, 30, 1); this.ring(end, sk.radius, c, 0.4); });
         for (let i = 0; i <= 8; i++) this.later(i * 0.025, () => {
           a.pos.copy(from).addScaledVector(dir, (len * i) / 8);
           fx.emit(this.at(a, 0.5), 8, { color: c, color2: '#fff', speed: 0.6, up: 0.4, life: 0.4, size: 0.5, shape: 0, intensity: 2.2 });
@@ -213,13 +242,18 @@ export class Combat {
         const p = (t ? t.pos : a.pos).clone();
         const delay = a.side === 'ally' ? 0.35 : 1.0;
         this.telegraph(p, sk.radius, delay, a.side === 'ally' ? c : '#ff3a2a');
+        const sky = p.clone(); sky.y = this.h.groundY(p.x, p.z) + 8.5;
+        X.sigil(sky, sk.radius * 0.9, th.c, delay + 0.9, 0, 0, true);
+        X.sigil(p, sk.radius, a.side === 'ally' ? th.c : '#ff3a2a', delay + 1.1);
         for (let i = 0; i < 9; i++) {
           const q = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * sk.radius * 1.6, 0, (Math.random() - 0.5) * sk.radius * 1.6));
           this.later(delay + i * 0.06, () => {
             const top = q.clone(); top.y = this.h.groundY(q.x, q.z) + 9;
             const bot = q.clone(); bot.y = this.h.groundY(q.x, q.z) + 0.2;
             if (a.element === 'Lôi') this.lightning(top, bot, c);
-            else fx.emit(bot, 14, { color: c, color2: '#fff', speed: 3.5, up: 3, life: 0.5, size: 0.4, gravity: 9, shape: 1, intensity: 2.5 });
+            else { X.column(q, 0.22, 9, th.c2, 0.25); fx.emit(bot, 14, { color: c, color2: '#fff', speed: 3.5, up: 3, life: 0.5, size: 0.4, gravity: 9, shape: 1, intensity: 2.5 }); }
+            X.flare(bot.clone().setY(bot.y + 0.3), 1.6, th.c2, 0.22, 0, false);
+            if (th.spikes && i % 3 === 0) X.spikes(q, 0.8, 3, th.c, 0.6, 0, 1);
           });
         }
         this.later(delay + 0.1, () => {
@@ -237,10 +271,11 @@ export class Combat {
           hit.add(u);
           const dst = this.at(u, 0.5);
           const s0 = src.clone();
-          this.later(i * 0.09, () => { this.lightning(s0, dst, c); if (u.alive) { this.damage(a, u, sk.power * (1 - i * 0.12), c); u.stun = 0.4; } });
+          this.later(i * 0.09, () => { this.lightning(s0, dst, c); X.flare(dst, 2.2, th.c2, 0.25, 0, false); X.sigil(u.pos, 0.9, th.c, 0.6); if (u.alive) { this.damage(a, u, sk.power * (1 - i * 0.12), c); u.stun = 0.4; } });
           src = dst;
           cur = foes.filter((f) => f.alive && !hit.has(f) && f.pos.distanceTo(u.pos) < sk.radius).sort((x, y) => x.pos.distanceTo(u.pos) - y.pos.distanceTo(u.pos))[0] ?? null;
         }
+        X.column(a.pos, 0.8, 4, th.c2, 0.4);
         this.h.sfx('zap');
         break;
       }
@@ -259,6 +294,7 @@ export class Combat {
   }
 
   update(dt: number): void {
+    this.sfx.update(dt);
     for (let i = this.timed.length - 1; i >= 0; i--) { const t = this.timed[i]; t.t -= dt; if (t.t <= 0) { this.timed.splice(i, 1); t.fn(); } }
     for (let i = this.projs.length - 1; i >= 0; i--) {
       const p = this.projs[i];
@@ -297,6 +333,6 @@ export class Combat {
   clear(): void {
     for (const p of this.projs) { this.h.scene.remove(p.s); p.s.material.dispose(); }
     for (const f of this.fxs) { this.h.scene.remove(f.m); (f.m.material as THREE.Material).dispose(); }
-    this.projs.length = 0; this.fxs.length = 0; this.timed.length = 0;
+    this.projs.length = 0; this.fxs.length = 0; this.timed.length = 0; this.sfx.clear();
   }
 }

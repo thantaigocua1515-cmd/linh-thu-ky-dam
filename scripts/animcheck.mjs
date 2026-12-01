@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto('http://127.0.0.1:5191/?autostart');
+await p.waitForFunction(() => window.__ltkd, null, { timeout: 90000 });
+await p.evaluate(() => { const L = window.__ltkd; L.tp(0, 14); L.setTime(0.5); L.game.zoom = 0.6; });
+await p.waitForTimeout(2000);
+await p.screenshot({ path: 'artifacts/vfx/anim_idle.png' });
+await p.keyboard.down('d'); await p.waitForTimeout(1200); await p.screenshot({ path: 'artifacts/vfx/anim_walk.png' }); await p.keyboard.up('d');
+await p.keyboard.press('r'); await p.keyboard.press('Space'); await p.waitForTimeout(150); await p.screenshot({ path: 'artifacts/vfx/anim_attack.png' });
+console.log(JSON.stringify(await p.evaluate(() => { const g = window.__ltkd.game; return { ...window.__ltkd.state(), team: [g.mountA, ...g.fighters].map((a) => a && a.sp.id), mount: g.save.mount }; })));
+console.log('errors', errs.slice(0, 5));
+await b.close();

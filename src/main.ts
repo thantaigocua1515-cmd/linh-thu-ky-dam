@@ -13,7 +13,7 @@ const BASE = import.meta.env.BASE_URL;
 
 const title = h('div', 'title');
 title.innerHTML = `<div class="tbg"></div><div class="tcard">
-  <div class="logo"><small>HD-2D · Săn bắt · Cưỡi thú · Đấu linh thú</small><h1>Linh Thú Kỳ Đàm</h1><div class="sub">靈獸奇譚</div></div>
+  <div class="logo"><small>HD-2D · Săn bắt · Thu phục · Đấu linh thú</small><h1>Linh Thú Kỳ Đàm</h1><div class="sub">靈獸奇譚</div></div>
   <div class="tparade">${['linhho', 'hoakylan', 'thuymang', 'loiung', 'thanhloc', 'docdiep'].map((s, i) => `<img src="${BASE}sprites/${s}.png" style="--i:${i}" alt="">`).join('')}</div>
   <div class="tbody"><div class="load"><div class="lbar"><i></i></div><span>Đang triệu hồi linh khí…</span></div></div>
 </div>`;

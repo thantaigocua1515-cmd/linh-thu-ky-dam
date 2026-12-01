@@ -1,38 +1,518 @@
 {
- "boss_lua": {
-  "file": "boss_lua.png",
+ "boss_dam/attack": {
+  "file": "boss_dam_attack.png",
   "frames": 8,
-  "w": 134,
-  "h": 128
+  "h": 116,
+  "w": 117
  },
- "docdiep": {
-  "file": "docdiep.png",
-  "frames": 8,
-  "w": 86,
-  "h": 78
+ "boss_dam/idle": {
+  "file": "boss_dam_idle.png",
+  "frames": 4,
+  "h": 116,
+  "w": 117
  },
- "hoatuoc": {
-  "file": "hoatuoc.png",
+ "boss_dam/walk": {
+  "file": "boss_dam_walk.png",
   "frames": 8,
-  "w": 69,
-  "h": 66
+  "h": 116,
+  "w": 117
  },
- "linhdang": {
-  "file": "linhdang.png",
+ "boss_lua/attack": {
+  "file": "boss_lua_attack.png",
   "frames": 8,
-  "w": 60,
-  "h": 66
+  "h": 126,
+  "w": 128
  },
- "linhho": {
-  "file": "linhho.png",
-  "frames": 8,
-  "w": 94,
-  "h": 83
+ "boss_lua/idle": {
+  "file": "boss_lua_idle.png",
+  "frames": 4,
+  "h": 126,
+  "w": 128
  },
- "loiung": {
-  "file": "loiung.png",
+ "boss_lua/walk": {
+  "file": "boss_lua_walk.png",
   "frames": 8,
-  "w": 102,
-  "h": 102
+  "h": 126,
+  "w": 128
+ },
+ "boss_truc/attack": {
+  "file": "boss_truc_attack.png",
+  "frames": 8,
+  "h": 122,
+  "w": 123
+ },
+ "boss_truc/idle": {
+  "file": "boss_truc_idle.png",
+  "frames": 4,
+  "h": 122,
+  "w": 123
+ },
+ "boss_truc/walk": {
+  "file": "boss_truc_walk.png",
+  "frames": 8,
+  "h": 122,
+  "w": 123
+ },
+ "docdiep/attack": {
+  "file": "docdiep_attack.png",
+  "frames": 8,
+  "h": 71,
+  "w": 75
+ },
+ "docdiep/idle": {
+  "file": "docdiep_idle.png",
+  "frames": 4,
+  "h": 71,
+  "w": 75
+ },
+ "docdiep/walk": {
+  "file": "docdiep_walk.png",
+  "frames": 8,
+  "h": 71,
+  "w": 75
+ },
+ "docthiem/attack": {
+  "file": "docthiem_attack.png",
+  "frames": 8,
+  "h": 65,
+  "w": 75
+ },
+ "docthiem/idle": {
+  "file": "docthiem_idle.png",
+  "frames": 4,
+  "h": 65,
+  "w": 75
+ },
+ "docthiem/walk": {
+  "file": "docthiem_walk.png",
+  "frames": 8,
+  "h": 65,
+  "w": 75
+ },
+ "hero_nam/attack_east": {
+  "file": "hero_nam_attack_east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/attack_north": {
+  "file": "hero_nam_attack_north.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/attack_south": {
+  "file": "hero_nam_attack_south.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/idle_east": {
+  "file": "hero_nam_idle_east.png",
+  "frames": 4,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/idle_north": {
+  "file": "hero_nam_idle_north.png",
+  "frames": 4,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/idle_south": {
+  "file": "hero_nam_idle_south.png",
+  "frames": 4,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/stand_east": {
+  "file": "hero_nam_stand_east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/stand_north": {
+  "file": "hero_nam_stand_north.png",
+  "frames": 1,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/stand_north-east": {
+  "file": "hero_nam_stand_north-east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/stand_south": {
+  "file": "hero_nam_stand_south.png",
+  "frames": 1,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/stand_south-east": {
+  "file": "hero_nam_stand_south-east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/walk_east": {
+  "file": "hero_nam_walk_east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/walk_north": {
+  "file": "hero_nam_walk_north.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/walk_north-east": {
+  "file": "hero_nam_walk_north-east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/walk_south": {
+  "file": "hero_nam_walk_south.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nam/walk_south-east": {
+  "file": "hero_nam_walk_south-east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 53
+ },
+ "hero_nu/attack_east": {
+  "file": "hero_nu_attack_east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/attack_north": {
+  "file": "hero_nu_attack_north.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/attack_south": {
+  "file": "hero_nu_attack_south.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/idle_east": {
+  "file": "hero_nu_idle_east.png",
+  "frames": 4,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/idle_north": {
+  "file": "hero_nu_idle_north.png",
+  "frames": 4,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/idle_south": {
+  "file": "hero_nu_idle_south.png",
+  "frames": 4,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/stand_east": {
+  "file": "hero_nu_stand_east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/stand_north": {
+  "file": "hero_nu_stand_north.png",
+  "frames": 1,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/stand_north-east": {
+  "file": "hero_nu_stand_north-east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/stand_south": {
+  "file": "hero_nu_stand_south.png",
+  "frames": 1,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/stand_south-east": {
+  "file": "hero_nu_stand_south-east.png",
+  "frames": 1,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/walk_east": {
+  "file": "hero_nu_walk_east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/walk_north": {
+  "file": "hero_nu_walk_north.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/walk_north-east": {
+  "file": "hero_nu_walk_north-east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/walk_south": {
+  "file": "hero_nu_walk_south.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hero_nu/walk_south-east": {
+  "file": "hero_nu_walk_south-east.png",
+  "frames": 8,
+  "h": 64,
+  "w": 57
+ },
+ "hoakylan/attack": {
+  "file": "hoakylan_attack.png",
+  "frames": 8,
+  "h": 92,
+  "w": 92
+ },
+ "hoakylan/idle": {
+  "file": "hoakylan_idle.png",
+  "frames": 4,
+  "h": 92,
+  "w": 92
+ },
+ "hoakylan/walk": {
+  "file": "hoakylan_walk.png",
+  "frames": 8,
+  "h": 92,
+  "w": 92
+ },
+ "hoatuoc/attack": {
+  "file": "hoatuoc_attack.png",
+  "frames": 8,
+  "h": 58,
+  "w": 59
+ },
+ "hoatuoc/idle": {
+  "file": "hoatuoc_idle.png",
+  "frames": 4,
+  "h": 58,
+  "w": 59
+ },
+ "hoatuoc/walk": {
+  "file": "hoatuoc_walk.png",
+  "frames": 8,
+  "h": 58,
+  "w": 59
+ },
+ "linhdang/attack": {
+  "file": "linhdang_attack.png",
+  "frames": 8,
+  "h": 61,
+  "w": 57
+ },
+ "linhdang/idle": {
+  "file": "linhdang_idle.png",
+  "frames": 4,
+  "h": 61,
+  "w": 57
+ },
+ "linhdang/walk": {
+  "file": "linhdang_walk.png",
+  "frames": 8,
+  "h": 61,
+  "w": 57
+ },
+ "linhho/attack": {
+  "file": "linhho_attack.png",
+  "frames": 8,
+  "h": 78,
+  "w": 95
+ },
+ "linhho/idle": {
+  "file": "linhho_idle.png",
+  "frames": 4,
+  "h": 78,
+  "w": 95
+ },
+ "linhho/walk": {
+  "file": "linhho_walk.png",
+  "frames": 8,
+  "h": 78,
+  "w": 95
+ },
+ "loiung/attack": {
+  "file": "loiung_attack.png",
+  "frames": 8,
+  "h": 95,
+  "w": 96
+ },
+ "loiung/idle": {
+  "file": "loiung_idle.png",
+  "frames": 4,
+  "h": 95,
+  "w": 96
+ },
+ "loiung/walk": {
+  "file": "loiung_walk.png",
+  "frames": 8,
+  "h": 95,
+  "w": 96
+ },
+ "ngacthu/attack": {
+  "file": "ngacthu_attack.png",
+  "frames": 8,
+  "h": 87,
+  "w": 89
+ },
+ "ngacthu/idle": {
+  "file": "ngacthu_idle.png",
+  "frames": 4,
+  "h": 87,
+  "w": 89
+ },
+ "ngacthu/walk": {
+  "file": "ngacthu_walk.png",
+  "frames": 8,
+  "h": 87,
+  "w": 89
+ },
+ "nhamquy/attack": {
+  "file": "nhamquy_attack.png",
+  "frames": 8,
+  "h": 88,
+  "w": 89
+ },
+ "nhamquy/idle": {
+  "file": "nhamquy_idle.png",
+  "frames": 4,
+  "h": 88,
+  "w": 89
+ },
+ "nhamquy/walk": {
+  "file": "nhamquy_walk.png",
+  "frames": 8,
+  "h": 88,
+  "w": 89
+ },
+ "phongthu/attack": {
+  "file": "phongthu_attack.png",
+  "frames": 8,
+  "h": 58,
+  "w": 56
+ },
+ "phongthu/idle": {
+  "file": "phongthu_idle.png",
+  "frames": 4,
+  "h": 58,
+  "w": 56
+ },
+ "phongthu/walk": {
+  "file": "phongthu_walk.png",
+  "frames": 8,
+  "h": 58,
+  "w": 56
+ },
+ "thanhloc/attack": {
+  "file": "thanhloc_attack.png",
+  "frames": 8,
+  "h": 91,
+  "w": 75
+ },
+ "thanhloc/idle": {
+  "file": "thanhloc_idle.png",
+  "frames": 4,
+  "h": 91,
+  "w": 75
+ },
+ "thanhloc/walk": {
+  "file": "thanhloc_walk.png",
+  "frames": 8,
+  "h": 91,
+  "w": 75
+ },
+ "thuymang/attack": {
+  "file": "thuymang_attack.png",
+  "frames": 8,
+  "h": 91,
+  "w": 90
+ },
+ "thuymang/idle": {
+  "file": "thuymang_idle.png",
+  "frames": 4,
+  "h": 91,
+  "w": 90
+ },
+ "thuymang/walk": {
+  "file": "thuymang_walk.png",
+  "frames": 8,
+  "h": 91,
+  "w": 90
+ },
+ "tinhthach/attack": {
+  "file": "tinhthach_attack.png",
+  "frames": 8,
+  "h": 74,
+  "w": 73
+ },
+ "tinhthach/idle": {
+  "file": "tinhthach_idle.png",
+  "frames": 4,
+  "h": 74,
+  "w": 73
+ },
+ "tinhthach/walk": {
+  "file": "tinhthach_walk.png",
+  "frames": 8,
+  "h": 74,
+  "w": 73
+ },
+ "truchung/attack": {
+  "file": "truchung_attack.png",
+  "frames": 8,
+  "h": 91,
+  "w": 92
+ },
+ "truchung/idle": {
+  "file": "truchung_idle.png",
+  "frames": 4,
+  "h": 91,
+  "w": 92
+ },
+ "truchung/walk": {
+  "file": "truchung_walk.png",
+  "frames": 8,
+  "h": 91,
+  "w": 92
+ },
+ "viemlang/attack": {
+  "file": "viemlang_attack.png",
+  "frames": 8,
+  "h": 96,
+  "w": 96
+ },
+ "viemlang/idle": {
+  "file": "viemlang_idle.png",
+  "frames": 4,
+  "h": 96,
+  "w": 96
+ },
+ "viemlang/walk": {
+  "file": "viemlang_walk.png",
+  "frames": 8,
+  "h": 96,
+  "w": 96
  }
 }

@@ -34,7 +34,7 @@ export class Hud {
     const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
     for (const [k, ic, t] of items2) { const b = btn(ic, 'mbtn', () => onMenu(k)); b.title = t; b.dataset.k = k; this.menu.append(b); }
     this.boss.innerHTML = '<div class="bn"></div><div class="bb"><i></i></div>';
-    const acts: [string, string][] = [['atk', ICON.sword], ['f', ICON.talisman], ['q', 'Q'], ['e', 'E'], ['r', ICON.mount], ['h', ICON.fruit]];
+    const acts: [string, string][] = [['atk', ICON.sword], ['f', ICON.talisman], ['q', 'Q'], ['e', 'E'], ['h', ICON.fruit]];
     for (const [k, l] of acts) {
       const b = h('button', 'tb tb-' + k, l); b.type = 'button';
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); onAction(k, true); });
@@ -64,7 +64,7 @@ export class Hud {
     this.team.innerHTML = '';
     cards.forEach((c, i) => {
       const d = h('div', 'card' + (i === 0 ? ' mountc' : '') + (c?.fainted ? ' faint' : ''));
-      if (!c) { d.innerHTML = `<div class="empty">${i === 0 ? 'Thú cưỡi' : 'Thú chiến'}</div>`; this.team.append(d); return; }
+      if (!c) { d.innerHTML = `<div class="empty">${i === 0 ? 'Hộ vệ' : 'Thú chiến'}</div>`; this.team.append(d); return; }
       d.innerHTML = `${portrait(c.sp, c.shiny, c.hue, 50)}<div class="cn">${esc(c.name)}</div><div class="bar hp" style="--v:${c.hp}"></div><div class="key">${c.key}</div>${i > 0 ? `<div class="cd" style="--v:${c.cd}"></div>` : ''}`;
       d.title = c.skill;
       this.team.append(d);

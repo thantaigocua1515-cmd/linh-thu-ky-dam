@@ -37,6 +37,8 @@ export class Actor {
   poison = 0; slow = 0; shield = 0; stun = 0; buff = 0; hurtT = 0;
   aggro = false; isBoss = false; fly: number;
   readonly frames: SpriteTex[] | undefined;
+  private readonly clips: { idle?: SpriteTex[]; walk?: SpriteTex[]; attack?: SpriteTex[] };
+  private atkT = -1;
   private readonly bar: THREE.Mesh;
   private readonly barU: { value: number };
   private readonly label: THREE.Mesh;
@@ -49,8 +51,10 @@ export class Actor {
     this.hp = this.st.hp;
     this.fly = this.sp.fly ? 0.55 * this.sp.size : 0;
     const glow = beast.shiny ? '#ffffff' : ELEMENT_COLOR[this.sp.element];
-    this.frames = anim(beast.sp);
-    this.bb = new Billboard(this.frames?.[0] ?? sprite(beast.sp), this.sp.size * scale, { outline: true, glow });
+    this.clips = { idle: anim(beast.sp + '/idle'), walk: anim(beast.sp + '/walk'), attack: anim(beast.sp + '/attack') };
+    this.frames = this.clips.walk ?? this.clips.idle ?? anim(beast.sp);
+    if (!this.clips.walk && this.frames) this.clips.walk = this.frames;
+    this.bb = new Billboard((this.clips.idle ?? this.frames)?.[0] ?? sprite(beast.sp), this.sp.size * scale, { outline: true, glow });
     this.phase = [...beast.uid].reduce((a, c) => a + c.charCodeAt(0), 0) % 10;
     this.bb.u.uHue.value = beast.shiny ? beast.hue + 0.5 : 0;
     this.bb.u.uShiny.value = beast.shiny ? 1 : 0;
@@ -83,7 +87,7 @@ export class Actor {
   get element(): Element { return this.sp.element; }
   get passive(): string { return this.beast.passive; }
   get height(): number { return this.bb.height + this.fly; }
-  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); }
+  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); if (this.clips.attack) this.atkT = 0; }
   flash(): void { this.bb.u.uFlash.value = 1; this.hurtT = 0.12; }
   get radius(): number { return 0.35 + this.sp.size * 0.22; }
   get alive(): boolean { return !this.dead; }
@@ -94,12 +98,17 @@ export class Actor {
     const moving = Math.hypot(this.vel.x, this.vel.z);
     this.phase += dt * (3 + moving * 2.2);
     this.bb.setFacing(this.vel.x);
-    const frames = this.frames;
-    if (frames) {
+    const frames = this.frames, c = this.clips, fps = this.isBoss ? 8 : 11;
+    if (this.atkT >= 0 && c.attack) {
+      this.atkT += dt;
+      const n = c.attack.length, i = Math.floor(this.atkT * 16);
+      if (i >= n) this.atkT = -1; else this.bb.setSprite(c.attack[i]);
+    }
+    if (this.atkT < 0 && frames) {
       const fly = this.fly > 0;
-      if (fly || moving > 0.3) this.animT += dt * (fly ? 0.8 + moving / 12 : Math.min(1.5, 0.5 + moving / (this.st.spd || 6)));
-      else this.animT = 0;
-      this.bb.playFrames(frames, this.animT, this.isBoss ? 8 : 11);
+      if (moving > 0.3 || (fly && !c.idle)) { this.animT += dt * (fly ? 0.8 + moving / 12 : Math.min(1.5, 0.5 + moving / (this.st.spd || 6))); this.bb.playFrames(c.walk ?? frames, this.animT, fps); }
+      else if (c.idle) { this.animT += dt; this.bb.playFrames(c.idle, this.animT, 6); }
+      else { this.animT = 0; this.bb.playFrames(frames, 0, fps); }
     }
     this.bb.root.position.set(this.pos.x, ground, this.pos.z);
     this.bb.animate(dt, moving, this.phase, this.fly, !!frames);

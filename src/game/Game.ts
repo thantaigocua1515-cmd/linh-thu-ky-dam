@@ -29,7 +29,7 @@ const QUESTS: [string, string][] = [
   ['Thu phục linh thú đầu tiên', 'Ra khỏi thành, đánh linh thú hoang (Space) xuống dưới 35% máu rồi bấm <kbd>F</kbd> ném Bùa Thu Phục.'],
   ['Xây dựng Linh Thú Viên', 'Về thành, nói chuyện với Trưởng Lão Linh Viên (<kbd>F</kbd>) và đưa một linh thú vào Viên để tự sản xuất tài nguyên.'],
   ['Ấp trứng linh thú', 'Đặt một quả trứng vào Lò Ấp Trứng cạnh Linh Viên.'],
-  ['Càn quét phụ bản', 'Cưỡi thú (<kbd>R</kbd>) tới cổng Trúc Lâm Bí Cảnh ở rìa rừng trúc và hạ Trúc Long Vương.'],
+  ['Càn quét phụ bản', 'Dẫn đội linh thú tới cổng Trúc Lâm Bí Cảnh ở rìa rừng trúc và hạ Trúc Long Vương.'],
   ['Danh chấn Đấu Trường', 'Thắng một trận ở Đấu Trường Linh Thú (phía bắc thành).'],
   ['Thương nhân Linh Giới', 'Bày bán hoặc mua một linh thú ở Chợ Linh Thú.'],
   ['Chinh phục Linh Giới', 'Hạ cả ba trùm: Trúc Long Vương, Tam Đầu Độc Xà, Viêm Đế Phượng.'],
@@ -189,7 +189,7 @@ export class Game implements GameApi {
   }
   private setTeamHud(): void {
     const card = (a: Actor | null, key: string): TeamCard | null => a ? { sp: a.beast.sp, name: beastName(a.beast), hp: a.hp / a.st.hp, cd: 0, key, shiny: a.beast.shiny, hue: a.beast.hue, fainted: a.dead, skill: a.sp.skill.name + ' — ' + a.sp.skill.desc } : null;
-    this.hud.setTeam([card(this.mountA, 'R'), card(this.fighters[0], 'Q'), card(this.fighters[1], 'E')]);
+    this.hud.setTeam([card(this.mountA, '★'), card(this.fighters[0], 'Q'), card(this.fighters[1], 'E')]);
   }
   rebuildSanct(): void {
     for (const a of this.sanctA) this.removeActor(a);
@@ -211,7 +211,7 @@ export class Game implements GameApi {
     if (s.sanct.includes(uid)) { this.collectSanct(true); s.sanct = s.sanct.filter((u) => u !== uid); }
   }
   setMount(uid: string | null): void {
-    if (uid) { const b = this.beast(uid); if (!b || !SPECIES_BY_ID[b.sp].mount) { this.toast('Loài này không thể cưỡi', 'warn'); return; } this.detach(uid); }
+    if (uid) { if (!this.beast(uid)) return; this.detach(uid); }
     this.save.mount = uid; this.riding = false;
     this.rebuildTeam(); this.rebuildSanct(); this.persist();
   }
@@ -407,7 +407,7 @@ export class Game implements GameApi {
       this.keys.add(k);
       if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
       if (k === 'f') this.actF(); else if (k === 'q') this.actSkill(0); else if (k === 'e') this.actSkill(1);
-      else if (k === 'r') this.toggleRide(); else if (k === 'h') this.useFruit();
+      else if (k === 'h') this.useFruit();
       else if (k === 'b') this.menu('beasts'); else if (k === 'n') this.menu('dex'); else if (k === 'm') this.menu('map');
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
@@ -431,20 +431,16 @@ export class Game implements GameApi {
     this.sfx.unlock();
     if (k === 'atk') { this.touchAtk = down; return; }
     if (!down) return;
-    if (k === 'f') this.actF(); else if (k === 'q') this.actSkill(0); else if (k === 'e') this.actSkill(1); else if (k === 'r') this.toggleRide(); else if (k === 'h') this.useFruit();
+    if (k === 'f') this.actF(); else if (k === 'q') this.actSkill(0); else if (k === 'e') this.actSkill(1); else if (k === 'h') this.useFruit();
   }
   menu(k: string): void {
     this.sfx.play('ui');
     if (this.panels.current === k) { this.panels.close(); return; }
     this.panels.open(k);
   }
-  private toggleRide(): void {
-    if (this.mode === 'duel') return;
-    if (!this.mountA) { this.toast('Chưa chọn thú cưỡi — mở bảng Linh Thú (B)', 'warn'); return; }
-    if (this.mountA.dead) { this.toast('Thú cưỡi đang kiệt sức', 'warn'); return; }
-    this.riding = !this.riding;
-    this.fx.emit(this.hero.pos.clone().setY(this.groundY(this.hero.pos.x, this.hero.pos.z) + 0.4), 30, { color: '#ffffff', color2: '#d8f0ff', speed: 3, up: 1.5, life: 0.7, size: 0.5, drag: 2, intensity: 1.2 });
-    this.sfx.play('throw');
+  /** Terrain traits granted by the beasts following the hero (water / lava / fly). */
+  private teamCan(t: 'water' | 'lava' | 'fly'): boolean {
+    return [this.mountA, ...this.fighters].some((a) => !!a && !a.dead && (a.sp.mount?.terrain === t || a.sp.mount?.terrain === 'fly'));
   }
   private useFruit(): void {
     if (this.save.items.qua <= 0) { this.toast('Hết Linh Quả — mua ở Tiệm Thương Nhân', 'warn'); return; }
@@ -857,14 +853,14 @@ export class Game implements GameApi {
     return true;
   }
   private follow(a: Actor, slot: number, dt: number): void {
-    const h = this.hero, back = this.riding ? 2.2 : 1.6;
+    const h = this.hero, back = 1.6;
     const fx = h.pos.x + (slot === 0 ? -1.6 : slot === 1 ? 1.6 : 0), fz = h.pos.z + back + (slot === 2 ? 0.8 : 0);
     const d = Math.hypot(fx - a.pos.x, fz - a.pos.z);
     if (d > 28) { a.pos.set(fx, 0, fz); return; }
     const spd = Math.max(a.moveSpeed(), this.heroSpeed() * 1.15) * (d > 6 ? 1.35 : 1);
     this.moveActor(a, fx, fz, spd, dt, 0.4);
   }
-  private heroSpeed(): number { const m = this.riding && this.mountA ? this.mountA : null; return this.hero.st.spd * (m ? m.sp.mount!.speed * (1 + m.beast.lvl * 0.004) : 1); }
+  private heroSpeed(): number { return this.hero.st.spd; }
   private updateAllies(dt: number): void {
     const foes = this.foes(), allies = this.allies();
     const tick = (a: Actor) => { a.atkCd -= dt; a.skillCd -= dt; this.combat.tickStatus(a, dt); if (a.beast.passive === 'hoi' && !a.dead) a.setHp(a.hp + a.st.hp * 0.01 * dt); };
@@ -882,8 +878,12 @@ export class Game implements GameApi {
       tick(m);
       if (m.dead) this.deathFx(m, dt);
       else if (this.mode === 'duel') this.fight(m, foes, allies, dt, true, 40);
-      else if (this.riding) { m.pos.copy(this.hero.pos); m.vel.copy(this.hero.vel); m.bb.facing = this.hero.vel.x < -0.1 ? -1 : this.hero.vel.x > 0.1 ? 1 : m.bb.facing; }
-      else this.follow(m, 2, dt);
+      else {
+        const ht = this.heroTarget as Actor | null;
+        if (ht && !ht.dead && foes.includes(ht)) this.tg.set(m, ht);
+        const engaged = this.fight(m, foes, allies, dt, true, this.mode === 'world' ? 11 : 40);
+        if (!engaged || (this.mode === 'world' && m.pos.distanceTo(this.hero.pos) > 18)) { if (engaged) this.tg.delete(m); this.follow(m, 2, dt); }
+      }
     }
     for (const [a, t] of this.reviveT) {
       const nt = t - dt; this.reviveT.set(a, nt);
@@ -971,18 +971,17 @@ export class Game implements GameApi {
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
     if (this.panels.current || this.capture || h.stun > 0 || (this.mode === 'duel')) { ix = 0; iz = 0; }
     if (k.has(' ') || k.has('j') || this.touchAtk) this.heroAttack();
-    const m = this.riding && this.mountA && !this.mountA.dead ? this.mountA : null;
     let spd = this.heroSpeed() * (h.slow > 0 ? 0.6 : 1);
-    const terr = m?.sp.mount?.terrain ?? null;
+    const canFly = [this.mountA, ...this.fighters].some((a) => !!a && !a.dead && a.sp.mount?.terrain === 'fly');
     if (this.mode === 'world') {
       const nx = h.pos.x + ix * spd * dt * 2, nz = h.pos.z + iz * spd * dt * 2;
       const liq = this.world.liquidAt(nx, nz);
-      if (liq === 'lava' && terr !== 'lava' && terr !== 'fly') { ix = 0; iz = 0; if (this.toastCd <= 0) { this.toast('Dung nham! Cần thú cưỡi hệ Hỏa hoặc biết bay', 'warn'); this.toastCd = 3; } }
-      else if (terr !== 'fly' && this.world.slopeBlocked(nx, nz, this.world.groundY(h.pos.x, h.pos.z))) { ix = 0; iz = 0; if (this.toastCd <= 0) { this.toast('Vách đá quá dốc — cần thú cưỡi biết bay', 'warn'); this.toastCd = 3; } }
+      if (liq === 'lava' && !this.teamCan('lava')) { ix = 0; iz = 0; if (this.toastCd <= 0) { this.toast('Dung nham! Cần linh thú hộ tống đi được trên dung nham (Hỏa Kỳ Lân, Nham Quy) hoặc biết bay', 'warn'); this.toastCd = 3; } }
+      else if (!canFly && this.world.slopeBlocked(nx, nz, this.world.groundY(h.pos.x, h.pos.z))) { ix = 0; iz = 0; if (this.toastCd <= 0) { this.toast('Vách đá quá dốc — cần linh thú hộ tống biết bay (Lôi Ưng)', 'warn'); this.toastCd = 3; } }
       const here = this.world.liquidAt(h.pos.x, h.pos.z);
-      if ((here === 'water' || here === 'poison') && terr !== 'water' && terr !== 'fly') {
+      if ((here === 'water' || here === 'poison') && !this.teamCan('water')) {
         spd *= 0.55;
-        if (here === 'poison' && h.invuln <= 0) { h.setHp(h.hp - h.st.hp * 0.04 * dt); if (this.toastCd <= 0) { this.toast('Nước độc ăn mòn! Cưỡi thú hệ Thủy để lội qua', 'warn'); this.toastCd = 4; } if (h.hp <= 0) this.heroDown(); }
+        if (here === 'poison' && h.invuln <= 0) { h.setHp(h.hp - h.st.hp * 0.04 * dt); if (this.toastCd <= 0) { this.toast('Nước độc ăn mòn! Cần linh thú hộ tống hệ Thủy (Thủy Mãng, Ngạc Thú) để lội qua', 'warn'); this.toastCd = 4; } if (h.hp <= 0) this.heroDown(); }
       }
     }
     this.toastCd -= dt;
@@ -990,10 +989,9 @@ export class Game implements GameApi {
     h.pos.x += h.vel.x * dt; h.pos.z += h.vel.z * dt;
     if (this.mode === 'world') this.world.resolve(h.pos, h.radius); else this.dungeon?.resolve(h.pos, h.radius);
     if (l > 0.1 && !this.capture) h.face(ix, iz);
-    h.riding = m ? m.bb.height * 0.55 + m.fly : 0;
+    h.riding = 0;
     if (h.hp < h.st.hp && !this.foes().length) h.setHp(h.hp + h.st.hp * 0.015 * dt);
-    if (Math.hypot(h.vel.x, h.vel.z) > 1 && Math.floor(h.phase / Math.PI) !== Math.floor((h.phase - dt * 6) / Math.PI) && !m) this.sfx.play('step');
-    if (m && Math.hypot(h.vel.x, h.vel.z) > 3 && this.frame % 3 === 0) this.fx.emit(new THREE.Vector3(h.pos.x, this.groundY(h.pos.x, h.pos.z) + 0.2 + m.fly, h.pos.z + 0.3), 1, { color: terr === 'lava' ? '#ff8a3a' : terr === 'water' ? '#8fd8ff' : terr === 'fly' ? '#e8f4ff' : '#d8c8a0', speed: 0.8, up: 0.8, life: 0.6, size: 0.35, drag: 2, intensity: terr === 'lava' ? 2.5 : 0.9 });
+    if (Math.hypot(h.vel.x, h.vel.z) > 1 && Math.floor(h.phase / Math.PI) !== Math.floor((h.phase - dt * 6) / Math.PI) ) this.sfx.play('step');
   }
 
   /* ============================== net ============================== */
@@ -1086,7 +1084,7 @@ export class Game implements GameApi {
   private updateHud(full = false): void {
     const s = this.save, h = this.hero;
     this.hud.setHero(s.name, s.lvl, h.hp / h.st.hp, s.xp / (xpNeed(s.lvl) * 2));
-    this.hud.updateTeam([this.mountA, ...this.fighters].map((a) => a ? { hp: a.hp / a.st.hp, cd: a === this.mountA ? 0 : Math.max(0, a.skillCd / a.sp.skill.cd), fainted: a.dead } : { hp: 0, cd: 0, fainted: false }));
+    this.hud.updateTeam([this.mountA, ...this.fighters].map((a) => a ? { hp: a.hp / a.st.hp, cd: Math.max(0, a.skillCd / a.sp.skill.cd), fainted: a.dead } : { hp: 0, cd: 0, fainted: false }));
     if (!full && this.frame % 6 !== 0) return;
     this.hud.setItems(s.gold, s.items.phu + s.items.phuCao + s.items.phuThan, s.items.qua);
     this.hud.setRes(s.res);

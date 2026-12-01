@@ -65,12 +65,12 @@ export class Panels {
   private beastRow(b: Beast, actions: HTMLElement[]): HTMLElement {
     const sp = SPECIES_BY_ID[b.sp], s = stats(b), gr = grade(b);
     const r = h('div', 'brow' + (b.shiny ? ' shiny' : ''));
-    const roles = [this.g.save.mount === b.uid ? '<em class="tag t-m">Thú cưỡi</em>' : '', this.g.save.fighters.includes(b.uid) ? '<em class="tag t-f">Thú chiến</em>' : '', this.g.save.sanct.includes(b.uid) ? '<em class="tag t-s">Linh Viên</em>' : ''].join('');
+    const roles = [this.g.save.mount === b.uid ? '<em class="tag t-m">Hộ vệ</em>' : '', this.g.save.fighters.includes(b.uid) ? '<em class="tag t-f">Thú chiến</em>' : '', this.g.save.sanct.includes(b.uid) ? '<em class="tag t-s">Linh Viên</em>' : ''].join('');
     r.innerHTML = `${portrait(b.sp, b.shiny, b.hue, 64)}<div class="binfo">
       <div class="bn"><b>${esc(beastName(b))}</b>${b.shiny ? '<em class="tag t-sh">Dị Sắc ✦</em>' : ''}${roles}</div>
       <div class="bm"><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${elIcon(sp.element)}${sp.element}</span> Lv ${b.lvl} · <span class="gr" style="color:${gr.c}">Tư chất ${gr.g}</span> · Lực chiến <b>${fmt(power(b))}</b></div>
       <div class="bs"><span>Máu <b>${s.hp}</b></span><span>Công <b>${s.atk}</b></span><span>Thủ <b>${s.def}</b></span><span>Tốc <b>${s.spd.toFixed(1)}</b></span><span>Bạo <b>${Math.round(s.crit * 100)}%</b></span></div>
-      <div class="bp">${NATURES[b.nature].name} · ${PASSIVES.find((p) => p.id === b.passive)?.name ?? ''} · ${sp.skill.name}${sp.mount ? ' · <i>Cưỡi được</i>' : ''}</div></div>`;
+      <div class="bp">${NATURES[b.nature].name} · ${PASSIVES.find((p) => p.id === b.passive)?.name ?? ''} · ${sp.skill.name}${sp.mount?.terrain ? ' · <i>Hộ tống: ' + ({ water: 'lội nước độc', lava: 'qua dung nham', fly: 'bay qua vách' } as Record<string, string>)[sp.mount.terrain] + '</i>' : ''}</div></div>`;
     const a = h('div', 'bact'); a.append(...actions); r.append(a);
     r.querySelector('.por')?.addEventListener('click', () => this.detail(b));
     return r;
@@ -84,7 +84,7 @@ export class Panels {
       <p class="desc">${esc(sp.desc)}</p><p><b>Đặc tính loài:</b> ${esc(sp.trait)}</p>
       <p><b>Kỹ năng:</b> ${esc(sp.skill.name)} — ${esc(sp.skill.desc)} (hồi ${sp.skill.cd}s)</p>
       <p><b>Tính cách:</b> ${NATURES[b.nature].name} (+${NATURES[b.nature].up} / −${NATURES[b.nature].down}) · <b>Thiên phú:</b> ${passive.name} — ${passive.desc}</p>
-      <p><b>Sản xuất:</b> <span style="color:${RESOURCE_COLOR[sp.produce]}">${RESOURCE_NAME[sp.produce]}</span>${sp.mount ? ` · <b>Cưỡi:</b> tốc ${sp.mount.speed}${sp.mount.terrain ? ' · vượt ' + ({ water: 'nước độc', lava: 'dung nham', fly: 'bay lượn' } as Record<string, string>)[sp.mount.terrain] : ''}` : ''}</p>
+      <p><b>Sản xuất:</b> <span style="color:${RESOURCE_COLOR[sp.produce]}">${RESOURCE_NAME[sp.produce]}</span>${sp.mount?.terrain ? ` · <b>Hộ tống:</b> giúp chủ nhân vượt ${({ water: 'nước độc', lava: 'dung nham', fly: 'vách đá (bay)' } as Record<string, string>)[sp.mount.terrain]}` : ''}</p>
       <p>Lv ${b.lvl} · Kinh nghiệm ${b.xp}/${xpNeed(b.lvl)} · Máu ${s.hp} · Công ${s.atk} · Thủ ${s.def} · Tốc ${s.spd} · Bạo ${(s.crit * 100).toFixed(1)}%</p>
       <div class="ivs"><b>Tiềm năng cá thể</b>${ivBar('hp', 'Máu')}${ivBar('atk', 'Công')}${ivBar('def', 'Thủ')}${ivBar('spd', 'Tốc')}${ivBar('crit', 'Bạo')}</div></div></div>`;
     const row = h('div', 'brow-actions');
@@ -94,13 +94,12 @@ export class Panels {
   beasts(): void {
     const s = this.g.save;
     const bd = this.frame(`Linh Thú (${s.beasts.length})`, ICON.beasts, true);
-    bd.append(h('p', 'hint', 'Đội hình: 1 thú cưỡi (R) + 2 thú chiến (kỹ năng Q / E). Bấm ảnh để xem chi tiết tiềm năng.'));
+    bd.append(h('p', 'hint', 'Đội hình: 1 hộ vệ (tự dùng kỹ năng) + 2 thú chiến (kỹ năng Q / E), tất cả đi theo sau bạn. Bấm ảnh để xem chi tiết tiềm năng.'));
     const sorted = [...s.beasts].sort((a, b) => Number(s.fighters.includes(b.uid)) - Number(s.fighters.includes(a.uid)) || Number(s.mount === b.uid) - Number(s.mount === a.uid) || power(b) - power(a));
     for (const b of sorted) {
-      const sp = SPECIES_BY_ID[b.sp];
       const isF = s.fighters.indexOf(b.uid), inS = s.sanct.includes(b.uid);
       const acts: HTMLElement[] = [];
-      if (sp.mount) acts.push(btn(s.mount === b.uid ? 'Bỏ cưỡi' : 'Cưỡi', s.mount === b.uid ? 'ghost' : '', () => this.g.setMount(s.mount === b.uid ? null : b.uid)));
+      acts.push(btn(s.mount === b.uid ? 'Bỏ hộ vệ' : 'Hộ vệ', s.mount === b.uid ? 'ghost' : '', () => this.g.setMount(s.mount === b.uid ? null : b.uid)));
       if (isF >= 0) acts.push(btn('Nghỉ', 'ghost', () => this.g.setFighter(isF, null)));
       else { acts.push(btn('Chiến Q', '', () => this.g.setFighter(0, b.uid))); acts.push(btn('Chiến E', '', () => this.g.setFighter(1, b.uid))); }
       acts.push(inS ? btn('Rời Viên', 'ghost', () => this.g.fromSanct(b.uid)) : btn('Vào Viên', '', () => this.g.toSanct(b.uid)));
@@ -211,7 +210,7 @@ export class Panels {
   async arena(): Promise<void> {
     const s = this.g.save;
     const bd = this.frame('Đấu Trường Linh Thú', ICON.swords, true);
-    bd.append(h('p', 'hint', `Hạng: <b>${s.rating}</b> · Thắng ${s.wins} · Thua ${s.losses}. Đội hình phòng thủ (thú cưỡi + 2 thú chiến) được lưu lên máy chủ để người khác thách đấu.`));
+    bd.append(h('p', 'hint', `Hạng: <b>${s.rating}</b> · Thắng ${s.wins} · Thua ${s.losses}. Đội hình phòng thủ (hộ vệ + 2 thú chiến) được lưu lên máy chủ để người khác thách đấu.`));
     const row = h('div', 'brow-actions');
     row.append(btn('Cập nhật đội phòng thủ', '', async () => { const r = await this.g.net.call('defense', { team: this.g.teamSnapshot(), lvl: s.lvl }); this.g.toast(r.ok ? 'Đã lưu đội phòng thủ' : ERR_TEXT[r.err ?? ''] ?? 'Lỗi', r.ok ? 'good' : 'bad'); }),
       btn('Đấu tập với Đạo Sĩ (AI)', 'ghost', () => this.g.startDuel(null)));
@@ -261,11 +260,11 @@ export class Panels {
     const bd = this.frame('Hướng Dẫn · Cài Đặt', ICON.cog);
     bd.innerHTML = `<div class="help">
       <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>Q</kbd> <kbd>E</kbd> tuyệt kỹ thú chiến</p>
-      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>R</kbd> cưỡi / xuống thú · <kbd>H</kbd> Linh Quả hồi máu đội</p>
+      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>H</kbd> Linh Quả hồi máu đội</p>
       <p><kbd>B</kbd> Linh Thú · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>
-      <p><b>Vòng chơi:</b> săn và thu phục linh thú → đưa vào Linh Thú Viên để tự sản xuất tài nguyên → bán tài nguyên, mở rộng Viên và lò ấp → mang 1 thú cưỡi + 2 thú chiến càn quét phụ bản → giao dịch và đấu với người chơi khác ở Vân Lâm Thành.</p>
+      <p><b>Vòng chơi:</b> săn và thu phục linh thú → đưa vào Linh Thú Viên để tự sản xuất tài nguyên → bán tài nguyên, mở rộng Viên và lò ấp → mang 1 hộ vệ + 2 thú chiến càn quét phụ bản → giao dịch và đấu với người chơi khác ở Vân Lâm Thành.</p>
       <p><b>Ngũ hành:</b> Hỏa khắc Kim/Mộc/Độc · Thủy khắc Hỏa/Thổ · Mộc khắc Thổ/Thủy · Thổ khắc Thủy/Lôi/Hỏa · Lôi khắc Thủy/Phong · Phong khắc Độc/Mộc · Độc khắc Mộc/Thủy · Kim khắc Mộc/Quang · Quang khắc Độc/Lôi (×1.5).</p>
-      <p><b>Thú cưỡi đặc biệt:</b> Thủy Mãng / Ngạc Thú lội nước độc, Hỏa Kỳ Lân / Nham Quy đi trên dung nham, Lôi Ưng bay qua mọi địa hình.</p></div>`;
+      <p><b>Linh thú hộ tống:</b> có Thủy Mãng / Ngạc Thú đi theo thì lội được nước độc, Hỏa Kỳ Lân / Nham Quy thì qua được dung nham, Lôi Ưng thì vượt được vách đá.</p></div>`;
     const row = h('div', 'brow-actions');
     row.append(btn(this.g.muted ? 'Bật âm thanh' : 'Tắt âm thanh', '', () => { this.g.setMuted(!this.g.muted); this.help(); }), btn(this.g.fpsCap > 30 ? 'Tiết kiệm pin (30 FPS)' : 'Mượt (60 FPS)', 'jade', () => { this.g.setFpsCap(this.g.fpsCap > 30 ? 30 : 60); this.help(); }), btn('Xoá dữ liệu & chơi lại', 'danger', () => { if (confirm('Xoá toàn bộ tiến trình?')) { localStorage.clear(); location.reload(); } }));
     bd.append(row);
