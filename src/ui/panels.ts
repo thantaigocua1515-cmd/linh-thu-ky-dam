@@ -6,13 +6,6 @@ import { stats, grade, power, value, beastName, NATURES, PASSIVES, xpNeed } from
 import { SPECIES, SPECIES_BY_ID, CATCHABLE, ELEMENT_COLOR, RESOURCE_NAME, RESOURCE_COLOR, type Resource } from '../data/species';
 import type { Net, Listing, Opponent } from '../net/net';
 import { ERR_TEXT } from '../net/net';
-import { ITEM, ITEMS, CAT_NAME, RARITY_NAME, RARITY_COLOR, SELL_PRICE, GEAR_BASE, bonusText, type ItemCat, type Gear } from '../data/items';
-import { owned } from '../state/inv';
-import { skillsOf, skillPower, skillCd } from '../data/skills';
-const IMG = import.meta.env.BASE_URL + 'items/';
-const iic = (id: string, r = 1) => `<span class="iic r${r}"><img src="${IMG}${id}.png" alt="" draggable="false"></span>`;
-const gearIc = (g: Gear) => iic('gear_' + g.slot, g.rarity);
-const BUY_QTY: Record<string, number> = { phu: 5, qua: 3 };
 
 export interface GameApi {
   save: Save; net: Net;
@@ -20,8 +13,7 @@ export interface GameApi {
   toSanct(uid: string): void; fromSanct(uid: string): void; release(uid: string): void; rename(uid: string, n: string): void;
   sanctPending(): Record<Resource, number>; collectSanct(): void; upgradeSanct(): void; upgradeIncub(): void;
   incubate(eggId: string): void; hatch(i: number): void; speedHatch(i: number): void;
-  buy(item: string, qty?: number): void; sellRes(r: Resource): void;
-  useItem(id: string): void; sellItem(id: string, n?: number): void; sellGear(uid: string): void; equipGear(uid: string, beastUid: string): void; unequipGear(beastUid: string): void;
+  buy(item: string): void; sellRes(r: Resource): void;
   addBeast(b: Beast): void; removeBeast(uid: string): void; teamSnapshot(): Beast[];
   startDungeon(k: 'bamboo' | 'swamp' | 'volcano'): void; startDuel(o: Opponent | null): void;
   toast(m: string, k?: string): void; persist(): void; refresh(): void; close(): void;
@@ -62,7 +54,7 @@ export class Panels {
     this.current = k; this.quiet = keep;
     const map: Record<string, () => void> = {
       beasts: () => this.beasts(), sanctuary: () => this.sanctuary(), incubator: () => this.incubator(), shop: () => this.shop(), market: () => void this.market(),
-      arena: () => void this.arena(), bag: () => this.bag(), dex: () => this.dex(), map: () => this.map(), help: () => this.help(),
+      arena: () => void this.arena(), dex: () => this.dex(), map: () => this.map(), help: () => this.help(),
     };
     (map[k] ?? map.help)();
     const bd = this.win?.querySelector('.wbd');
@@ -78,7 +70,7 @@ export class Panels {
       <div class="bn"><b>${esc(beastName(b))}</b>${b.shiny ? '<em class="tag t-sh">Dị Sắc ✦</em>' : ''}${roles}</div>
       <div class="bm"><span class="el" style="--c:${ELEMENT_COLOR[sp.element]}">${elIcon(sp.element)}${sp.element}</span> Lv ${b.lvl} · <span class="gr" style="color:${gr.c}">Tư chất ${gr.g}</span> · Lực chiến <b>${fmt(power(b))}</b></div>
       <div class="bs"><span>Máu <b>${s.hp}</b></span><span>Công <b>${s.atk}</b></span><span>Thủ <b>${s.def}</b></span><span>Tốc <b>${s.spd.toFixed(1)}</b></span><span>Bạo <b>${Math.round(s.crit * 100)}%</b></span></div>
-      <div class="bp">${NATURES[b.nature].name} · ${PASSIVES.find((p) => p.id === b.passive)?.name ?? ''} · ${skillsOf(b.sp).filter((k) => b.lvl >= k.unlock).length}/${skillsOf(b.sp).length} kỹ năng${b.gear ? ' · <b style="color:' + RARITY_COLOR[b.gear.rarity] + '">' + esc(b.gear.name) + '</b>' : ''}${sp.mount ? ' · <i>Cưỡi được</i>' : ''}</div></div>`;
+      <div class="bp">${NATURES[b.nature].name} · ${PASSIVES.find((p) => p.id === b.passive)?.name ?? ''} · ${sp.skill.name}${sp.mount ? ' · <i>Cưỡi được</i>' : ''}</div></div>`;
     const a = h('div', 'bact'); a.append(...actions); r.append(a);
     r.querySelector('.por')?.addEventListener('click', () => this.detail(b));
     return r;
@@ -90,8 +82,7 @@ export class Panels {
     const ivBar = (k: keyof typeof b.iv, n: string) => `<div class="ivr"><span>${n}</span><div class="ivb"><i style="width:${(b.iv[k] / 31) * 100}%"></i></div><b>${b.iv[k]}</b></div>`;
     bd.innerHTML = `<div class="det"><div class="dpic">${portrait(b.sp, b.shiny, b.hue, 150)}</div><div>
       <p class="desc">${esc(sp.desc)}</p><p><b>Đặc tính loài:</b> ${esc(sp.trait)}</p>
-      <div class="sks"><b>Bộ kỹ năng</b>${skillsOf(b.sp).map((k) => `<div class="sk${b.lvl >= k.unlock ? '' : ' lock'}"><span class="skl">Lv${k.unlock}</span><div><b>${esc(k.name)}</b> <em>${b.lvl >= k.unlock ? `Uy lực ${Math.round(skillPower(k, b.lvl) * 100)}% · hồi ${skillCd(k, b.lvl).toFixed(1)}s` : 'Chưa lĩnh ngộ'}</em><small>${esc(k.desc)}</small></div></div>`).join('')}</div>
-      ${b.gear ? `<p><b>Linh khí:</b> <span style="color:${RARITY_COLOR[b.gear.rarity]}">${esc(b.gear.name)}</span> — ${bonusText(b.gear.bonus)}</p>` : ''}
+      <p><b>Kỹ năng:</b> ${esc(sp.skill.name)} — ${esc(sp.skill.desc)} (hồi ${sp.skill.cd}s)</p>
       <p><b>Tính cách:</b> ${NATURES[b.nature].name} (+${NATURES[b.nature].up} / −${NATURES[b.nature].down}) · <b>Thiên phú:</b> ${passive.name} — ${passive.desc}</p>
       <p><b>Sản xuất:</b> <span style="color:${RESOURCE_COLOR[sp.produce]}">${RESOURCE_NAME[sp.produce]}</span>${sp.mount ? ` · <b>Cưỡi:</b> tốc ${sp.mount.speed}${sp.mount.terrain ? ' · vượt ' + ({ water: 'nước độc', lava: 'dung nham', fly: 'bay lượn' } as Record<string, string>)[sp.mount.terrain] : ''}` : ''}</p>
       <p>Lv ${b.lvl} · Kinh nghiệm ${b.xp}/${xpNeed(b.lvl)} · Máu ${s.hp} · Công ${s.atk} · Thủ ${s.def} · Tốc ${s.spd} · Bạo ${(s.crit * 100).toFixed(1)}%</p>
@@ -163,67 +154,15 @@ export class Panels {
     this.win.querySelectorAll<HTMLElement>('.itime').forEach((e) => { const l = +e.dataset.end! - Date.now(); if (l <= 0 && !e.parentElement!.classList.contains('ready')) done = true; else if (l > 0) e.textContent = Math.ceil(l / 1000) + 's'; });
     if (done) this.refresh();
   }
-  private shopTab: ItemCat | 'egg' = 'phu';
-  shop(tab = this.shopTab): void {
-    const s = this.g.save; this.shopTab = tab;
-    const bd = this.frame('Tiệm Thương Nhân', ICON.market, true);
-    bd.append(h('p', 'hint', `Vàng: ${fmt(s.gold)} · Bán vật phẩm và nguyên liệu trong Túi Đồ (phím I).`));
-    const tabs = h('div', 'tabs');
-    for (const c of ['phu', 'dan', 'qua', 'cuon', 'ruong', 'trung'] as ItemCat[]) tabs.append(btn(CAT_NAME[c], tab === c ? 'on' : '', () => this.shop(c)));
-    bd.append(tabs);
-    const list = h('div', 'ilist');
-    for (const d of ITEMS.filter((x) => x.cat === tab && x.price > 0)) {
-      const q = BUY_QTY[d.id] ?? 1, price = d.price * q;
-      const r = h('div', 'shoprow irow', `${iic(d.id, d.rarity)}<div><b style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}${q > 1 ? ' ×' + q : ''}</b> <em class="rar">${RARITY_NAME[d.rarity]}</em><small>${esc(d.desc)}</small></div>`);
-      r.append(btn(`${fmt(price)} ${ICON.gold}`, 'gold', () => this.g.buy(d.id, q), s.gold < price));
-      list.append(r);
+  shop(): void {
+    const s = this.g.save;
+    const bd = this.frame('Tiệm Thương Nhân', ICON.market);
+    bd.append(h('p', 'hint', `Vàng: ${fmt(s.gold)}. Bùa: ${s.items.phu} thường · ${s.items.phuCao} cao cấp · ${s.items.phuThan} thần phù.`));
+    for (const it of SHOP) {
+      const r = h('div', 'shoprow', `<span class="sic">${it.icon}</span><div><b>${it.name}</b><small>${it.desc}</small></div>`);
+      r.append(btn(`${fmt(it.price)} ${ICON.gold}`, 'gold', () => this.g.buy(it.id), s.gold < it.price));
+      bd.append(r);
     }
-    if (tab === 'trung') for (const it of SHOP.filter((x) => x.id === 'egg')) {
-      const r = h('div', 'shoprow irow', `<span class="sic">${it.icon}</span><div><b>${it.name}</b><small>${it.desc}</small></div>`);
-      r.append(btn(`${fmt(it.price)} ${ICON.gold}`, 'gold', () => this.g.buy(it.id), s.gold < it.price)); list.append(r);
-    }
-    bd.append(list);
-  }
-  private bagTab: ItemCat | 'gear' | 'all' = 'all';
-  bag(tab = this.bagTab): void {
-    const s = this.g.save; this.bagTab = tab;
-    const bd = this.frame('Túi Càn Khôn', ICON.scroll, true);
-    const inv = owned(s);
-    bd.append(h('p', 'hint', `${inv.reduce((a, [, n]) => a + n, 0)} vật phẩm · ${(s.gear ?? []).length} linh khí · ${fmt(s.gold)} vàng. Bấm "Dùng" để dùng ngay, đan dược tác dụng lên cả đội.`));
-    const tabs = h('div', 'tabs');
-    tabs.append(btn('Tất cả', tab === 'all' ? 'on' : '', () => this.bag('all')));
-    for (const c of ['dan', 'phu', 'qua', 'cuon', 'ruong', 'trung', 'vat'] as ItemCat[]) tabs.append(btn(CAT_NAME[c], tab === c ? 'on' : '', () => this.bag(c)));
-    tabs.append(btn('Linh Khí', tab === 'gear' ? 'on' : '', () => this.bag('gear')));
-    bd.append(tabs);
-    const list = h('div', 'ilist');
-    if (tab === 'gear') {
-      const team = [...s.fighters, s.mount].filter((u): u is string => !!u).map((u) => s.beasts.find((b) => b.uid === u)).filter((b): b is Beast => !!b);
-      for (const b of team) if (b.gear) {
-        const r = h('div', 'shoprow irow eq', `${gearIc(b.gear)}<div><b style="color:${RARITY_COLOR[b.gear.rarity]}">${esc(b.gear.name)}</b> <em class="rar">Đang dùng · ${esc(beastName(b))}</em><small>${bonusText(b.gear.bonus)}</small></div>`);
-        r.append(btn('Tháo', '', () => this.g.unequipGear(b.uid))); list.append(r);
-      }
-      const gs = [...(s.gear ?? [])].sort((a, b) => b.rarity - a.rarity);
-      if (!gs.length && !team.some((b) => b.gear)) list.append(h('p', 'hint', 'Chưa có linh khí. Đánh bại linh thú hoang, phá phụ bản hoặc mở rương để nhận.'));
-      for (const g of gs) {
-        const r = h('div', 'shoprow irow', `${gearIc(g)}<div><b style="color:${RARITY_COLOR[g.rarity]}">${esc(g.name)}</b> <em class="rar">${RARITY_NAME[g.rarity]} · ${GEAR_BASE[g.slot].name[0].split(' ')[0]} · Lv${g.lvl}</em><small>${bonusText(g.bonus)}</small></div>`);
-        const a = h('div', 'iact');
-        for (const b of team) a.append(btn(beastName(b).slice(0, 10), 'jade', () => this.g.equipGear(g.uid, b.uid)));
-        a.append(btn('Bán', '', () => this.g.sellGear(g.uid)));
-        r.append(a); list.append(r);
-      }
-    } else {
-      const rows = inv.filter(([id]) => tab === 'all' || ITEM[id].cat === tab).sort((a, b) => ITEM[b[0]].rarity - ITEM[a[0]].rarity);
-      if (!rows.length) list.append(h('p', 'hint', 'Trống.'));
-      for (const [id, n] of rows) {
-        const d = ITEM[id], usable = d.fx.t !== 'catch' && d.fx.t !== 'none';
-        const r = h('div', 'shoprow irow', `${iic(id, d.rarity)}<div><b style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</b> <em class="cnt">×${n}</em> <em class="rar">${RARITY_NAME[d.rarity]} · ${CAT_NAME[d.cat]}</em><small>${esc(d.desc)}</small></div>`);
-        const a = h('div', 'iact');
-        if (usable) a.append(btn('Dùng', 'jade', () => this.g.useItem(id)));
-        a.append(btn(`Bán ${SELL_PRICE(d)}`, '', () => this.g.sellItem(id)));
-        r.append(a); list.append(r);
-      }
-    }
-    bd.append(list);
   }
   async market(tab: 'buy' | 'sell' = 'buy'): Promise<void> {
     const s = this.g.save;
@@ -321,10 +260,9 @@ export class Panels {
   help(): void {
     const bd = this.frame('Hướng Dẫn · Cài Đặt', ICON.cog);
     bd.innerHTML = `<div class="help">
-      <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>1</kbd>–<kbd>8</kbd> 8 công pháp của Ngự Thú Sư (mở dần ở cấp 1/2/4/6/9/12/16/20)</p>
-      <p><b>Điện thoại:</b> cần điều khiển bên trái để đi · nút đỏ tấn công · 8 ô công pháp phía trên cụm nút · chạm thẻ linh thú ở dưới để dùng kỹ năng (Q/E) hoặc cưỡi (R) · chạm dòng gợi ý giữa màn hình để nói chuyện / thu phục · chụm 2 ngón để thu phóng · các nút góc trên mở Linh Thú, Túi Đồ, Đồ Giám, Bản Đồ.</p>
-      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>R</kbd> cưỡi / xuống thú · <kbd>H</kbd> Linh Quả hồi máu đội · <kbd>Q</kbd>/<kbd>E</kbd> kỹ năng (mỗi loài 8 kỹ năng, mở ở Lv1/4/8/12/16/20/25/30)</p>
-      <p><kbd>B</kbd> Linh Thú · <kbd>I</kbd> Túi Đồ · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>
+      <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>Q</kbd> <kbd>E</kbd> tuyệt kỹ thú chiến</p>
+      <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>R</kbd> cưỡi / xuống thú · <kbd>H</kbd> Linh Quả hồi máu đội</p>
+      <p><kbd>B</kbd> Linh Thú · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>
       <p><b>Vòng chơi:</b> săn và thu phục linh thú → đưa vào Linh Thú Viên để tự sản xuất tài nguyên → bán tài nguyên, mở rộng Viên và lò ấp → mang 1 thú cưỡi + 2 thú chiến càn quét phụ bản → giao dịch và đấu với người chơi khác ở Vân Lâm Thành.</p>
       <p><b>Ngũ hành:</b> Hỏa khắc Kim/Mộc/Độc · Thủy khắc Hỏa/Thổ · Mộc khắc Thổ/Thủy · Thổ khắc Thủy/Lôi/Hỏa · Lôi khắc Thủy/Phong · Phong khắc Độc/Mộc · Độc khắc Mộc/Thủy · Kim khắc Mộc/Quang · Quang khắc Độc/Lôi (×1.5).</p>
       <p><b>Thú cưỡi đặc biệt:</b> Thủy Mãng / Ngạc Thú lội nước độc, Hỏa Kỳ Lân / Nham Quy đi trên dung nham, Lôi Ưng bay qua mọi địa hình.</p></div>`;

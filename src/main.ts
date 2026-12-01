@@ -1,19 +1,20 @@
 import './styles.css';
 if (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touchdev');
-const editable = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input,textarea,select,[contenteditable="true"]');
-for (const ev of ['contextmenu', 'selectstart', 'dragstart'] as const) document.addEventListener(ev, (e) => { if (!editable(e.target)) e.preventDefault(); }, { capture: true });
 import { Game } from './game/Game';
-import { paintAll, spriteURL } from './render/sprites';
+import { loadAnims, loadSprite } from './render/sprites';
+import { SPECIES } from './data/species';
+import { HERO_DIRS } from './game/Hero';
 import { loadSave, newSave, writeSave, type Save } from './state/save';
 import { h, esc } from './ui/dom';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
 const ui = document.querySelector<HTMLElement>('#ui')!;
+const BASE = import.meta.env.BASE_URL;
 
 const title = h('div', 'title');
 title.innerHTML = `<div class="tbg"></div><div class="tcard">
   <div class="logo"><small>HD-2D · Săn bắt · Cưỡi thú · Đấu linh thú</small><h1>Linh Thú Kỳ Đàm</h1><div class="sub">靈獸奇譚</div></div>
-  <div class="tparade">${['linhho', 'hoakylan', 'thuymang', 'loiung', 'thanhloc', 'docdiep'].map((s, i) => `<img data-s="${s}" style="--i:${i}" alt="">`).join('')}</div>
+  <div class="tparade">${['linhho', 'hoakylan', 'thuymang', 'loiung', 'thanhloc', 'docdiep'].map((s, i) => `<img src="${BASE}sprites/${s}.png" style="--i:${i}" alt="">`).join('')}</div>
   <div class="tbody"><div class="load"><div class="lbar"><i></i></div><span>Đang triệu hồi linh khí…</span></div></div>
 </div>`;
 ui.append(title);
@@ -21,9 +22,11 @@ const body = title.querySelector('.tbody') as HTMLElement;
 const bar = title.querySelector('.lbar i') as HTMLElement;
 
 async function preload(): Promise<void> {
-  await document.fonts.load('16px VT323', 'Aăđươ').catch(() => null);
-  await paintAll((f) => { bar.style.width = (f * 100).toFixed(0) + '%'; });
-  title.querySelectorAll<HTMLImageElement>('.tparade img').forEach((im) => { im.src = spriteURL(im.dataset.s!); });
+  const keys: [string, string][] = SPECIES.map((s) => [s.id, s.id + '.png']);
+  for (const hk of ['hero_nam', 'hero_nu']) for (const d of HERO_DIRS) keys.push([`${hk}/${d}`, `${hk}/${d}.png`]);
+  for (const t of ['t_bamboo', 't_maple', 't_swamp', 't_mushroom', 't_volcano', 't_bush', 'npc_thuongnhan', 'npc_truonglao', 'egg']) keys.push([t, t + '.png']);
+  let done = 0;
+  await Promise.all([loadAnims(), ...keys.map(([k, p]) => loadSprite(k, p).then(() => { done++; bar.style.width = ((done / keys.length) * 100).toFixed(0) + '%'; }))]);
 }
 
 function start(save: Save): void {
@@ -43,7 +46,7 @@ function menu(): void {
   }
   const form = h('div', 'newg');
   let hero: Save['hero'] = 'hero_nu';
-  form.innerHTML = `<div class="pick">${(['hero_nu', 'hero_nam'] as const).map((k) => `<button type="button" class="hpick${k === hero ? ' on' : ''}" data-k="${k}"><img src="${spriteURL(k + '/south')}" alt=""><span>${k === 'hero_nu' ? 'Nữ Ngự Thú Sư' : 'Nam Ngự Thú Sư'}</span></button>`).join('')}</div>
+  form.innerHTML = `<div class="pick">${(['hero_nu', 'hero_nam'] as const).map((k) => `<button type="button" class="hpick${k === hero ? ' on' : ''}" data-k="${k}"><img src="${BASE}sprites/${k}/south.png" alt=""><span>${k === 'hero_nu' ? 'Nữ Ngự Thú Sư' : 'Nam Ngự Thú Sư'}</span></button>`).join('')}</div>
     <label class="nm">Danh hiệu<input maxlength="16" placeholder="Nhập tên của bạn" value="${ex ? '' : 'Lữ Khách'}"></label>`;
   const go = h('button', 'btn big' + (ex ? '' : ' gold'), ex ? 'Hành trình mới' : 'Bắt đầu hành trình');
   form.append(go);

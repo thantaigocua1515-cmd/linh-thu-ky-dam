@@ -32,13 +32,11 @@ export class Particles {
           gl_PointSize = size * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */ `
         varying vec3 vC; varying float vS;
-        // Pixel-art sprites: snap to a 9x9 texel grid and quantise alpha to 3 steps, so sparks read as hand-placed pixels.
-        void main(){ vec2 g = floor(gl_PointCoord * 9.0); vec2 p = (g - 4.0) / 4.0; float d = abs(p.x) + abs(p.y); float a;
-          if (vS < 0.5) a = 1.0 - smoothstep(0.5, 1.3, length(p) * 1.15 + d * 0.15);
-          else if (vS < 1.5) a = (g.x == 4.0 || g.y == 4.0) ? 1.0 - abs(p.x + p.y) * 0.85 : (d < 0.6 ? 0.7 : 0.0);
-          else a = abs(max(abs(p.x), abs(p.y)) * 0.55 + d * 0.45 - 0.78) < 0.16 ? 1.0 : 0.0;
-          a = floor(a * 3.0 + 0.5) / 3.0;
-          if (a < 0.01) discard; vec3 c = vC * (a > 0.9 ? 1.25 : a > 0.5 ? 0.85 : 0.5); gl_FragColor = vec4(c * a, a); }`,
+        void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float d = length(p); float a;
+          if (vS < 0.5) a = exp(-d * d * 4.0);
+          else if (vS < 1.5) { float s = max(0.0, 1.0 - abs(p.x * p.y) * 18.0 - d * 0.9); a = s * s + exp(-d * d * 14.0); }
+          else a = smoothstep(0.25, 0.0, abs(d - 0.7)) ;
+          if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a); }`,
       vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     });
     this.points = new THREE.Points(this.geo, mat);
@@ -48,7 +46,7 @@ export class Particles {
   setScale(h: number): void { (this.points.material as THREE.ShaderMaterial).uniforms.uScale.value = h * 0.6; }
   emit(p: THREE.Vector3, n: number, o: EmitOpts = {}): void {
     const c1 = new THREE.Color(o.color ?? '#fff'), c2 = new THREE.Color(o.color2 ?? o.color ?? '#fff');
-    const k = (o.intensity ?? 2.2) * 0.62, sp = o.speed ?? 2, up = o.up ?? 1, spread = o.spread ?? 0.2;
+    const k = o.intensity ?? 2.2, sp = o.speed ?? 2, up = o.up ?? 1, spread = o.spread ?? 0.2;
     for (let j = 0; j < n; j++) {
       const i = this.head; this.head = (this.head + 1) % this.max;
       const a = Math.random() * Math.PI * 2, r = o.ring ?? Math.random();

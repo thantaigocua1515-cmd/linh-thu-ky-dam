@@ -1,4 +1,3 @@
-import { spriteURL } from '../render/sprites';
 import { h, btn, esc, fmt, portrait } from './dom';
 import { ICON } from './icons';
 import { RESOURCE_NAME, RESOURCE_COLOR, type Resource } from '../data/species';
@@ -19,14 +18,10 @@ export class Hud {
   readonly menu = h('div', 'menu');
   readonly touch = h('div', 'touch');
   readonly stick = h('div', 'stick', '<div class="knob"></div>');
-  readonly skbar = h('div', 'skbar');
-  private readonly skBtns: HTMLElement[] = []; private readonly skState: string[] = [];
-  private readonly onAction: (k: string, down: boolean) => void;
   private bannerT = 0;
   constructor(parent: HTMLElement, heroKey: string, onMenu: (k: string) => void, onAction: (k: string, down: boolean) => void) {
-    this.onAction = onAction;
     const hero = h('div', 'herobox');
-    hero.innerHTML = `<div class="hav"><img src="${spriteURL(heroKey + '/south')}" alt=""></div>`;
+    hero.innerHTML = `<div class="hav"><img src="${import.meta.env.BASE_URL}sprites/${heroKey}/south.png" alt=""></div>`;
     const info = h('div', 'hinfo');
     const row = h('div', 'hrow'); row.append(this.heroLv, this.heroName);
     const items = h('div', 'hitems');
@@ -36,18 +31,17 @@ export class Hud {
     hero.append(info);
     const top = h('div', 'topc'); top.append(this.zone, this.net);
     const right = h('div', 'rightbox'); this.mini.width = this.mini.height = 200; right.append(this.mini, this.clock);
-    const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['bag', ICON.scroll, 'Túi Đồ (I)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
+    const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
     for (const [k, ic, t] of items2) { const b = btn(ic, 'mbtn', () => onMenu(k)); b.title = t; b.dataset.k = k; this.menu.append(b); }
     this.boss.innerHTML = '<div class="bn"></div><div class="bb"><i></i></div>';
-    const acts: [string, string, string][] = [['atk', ICON.sword, 'Tấn công'], ['f', ICON.talisman, 'Thu phục / Tương tác'], ['q', 'Q', 'Kỹ năng thú 1'], ['e', 'E', 'Kỹ năng thú 2'], ['r', ICON.mount, 'Cưỡi'], ['h', ICON.fruit, 'Linh Quả']];
-    for (const [k, l, t] of acts) {
-      const b = h('button', 'tb tb-' + k, l); b.type = 'button'; b.setAttribute('aria-label', t);
+    const acts: [string, string][] = [['atk', ICON.sword], ['f', ICON.talisman], ['q', 'Q'], ['e', 'E'], ['r', ICON.mount], ['h', ICON.fruit]];
+    for (const [k, l] of acts) {
+      const b = h('button', 'tb tb-' + k, l); b.type = 'button';
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); onAction(k, true); });
       b.addEventListener('pointerup', () => onAction(k, false)); b.addEventListener('pointerleave', () => onAction(k, false));
       this.touch.append(b);
     }
-    this.root.append(hero, top, right, this.quest, this.res, this.team, this.prompt, this.menu, this.banner, this.boss, this.wave, this.toasts, this.nums, this.stick, this.touch, this.skbar);
-    this.prompt.addEventListener('pointerdown', (e) => { e.preventDefault(); onAction('f', true); });
+    this.root.append(hero, top, right, this.quest, this.res, this.team, this.prompt, this.menu, this.banner, this.boss, this.wave, this.toasts, this.nums, this.stick, this.touch);
     parent.append(this.root);
   }
   setHero(name: string, lv: number, hp: number, xp: number): void {
@@ -73,8 +67,6 @@ export class Hud {
       if (!c) { d.innerHTML = `<div class="empty">${i === 0 ? 'Thú cưỡi' : 'Thú chiến'}</div>`; this.team.append(d); return; }
       d.innerHTML = `${portrait(c.sp, c.shiny, c.hue, 50)}<div class="cn">${esc(c.name)}</div><div class="bar hp" style="--v:${c.hp}"></div><div class="key">${c.key}</div>${i > 0 ? `<div class="cd" style="--v:${c.cd}"></div>` : ''}`;
       d.title = c.skill;
-      const key = ['r', 'q', 'e'][i];
-      d.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAction(key, true); });
       this.team.append(d);
     });
   }
@@ -88,30 +80,6 @@ export class Hud {
       if (cd) { cd.style.setProperty('--v', v.cd.toFixed(3)); cd.classList.toggle('ready', v.cd <= 0); }
       c.classList.toggle('faint', v.fainted);
     });
-  }
-  setHeroSkills(list: { name: string; desc: string; unlock: number; icon: HTMLCanvasElement }[]): void {
-    this.skbar.innerHTML = ''; this.skBtns.length = 0; this.skState.length = 0;
-    list.forEach((s, i) => {
-      const b = h('button', 'skb lock'); b.type = 'button';
-      b.title = `${s.name} (Lv${s.unlock}) — ${s.desc}`; b.setAttribute('aria-label', s.name);
-      b.append(s.icon);
-      b.insertAdjacentHTML('beforeend', `<i class="skc"></i><b class="skk">${i + 1}</b><em class="skl">Lv${s.unlock}</em><span class="skn">${esc(s.name)}</span>`);
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.onAction('hs' + i, true); b.classList.add('press'); });
-      const up = () => b.classList.remove('press');
-      b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up);
-      this.skBtns.push(b); this.skState.push(''); this.skbar.append(b);
-    });
-  }
-  /** frac: remaining cooldown 0..1, or -1 when the skill is still locked. */
-  updateHeroSkills(frac: readonly number[], off: boolean): void {
-    this.skbar.classList.toggle('off', off);
-    for (let i = 0; i < this.skBtns.length; i++) {
-      const f = frac[i], st = f < 0 ? 'L' : f <= 0 ? 'R' : (Math.ceil(f * 40) / 40).toFixed(3);
-      if (st === this.skState[i]) continue;
-      this.skState[i] = st; const b = this.skBtns[i];
-      b.classList.toggle('lock', st === 'L'); b.classList.toggle('ready', st === 'R');
-      b.style.setProperty('--v', st === 'L' || st === 'R' ? '0' : st);
-    }
   }
   setPrompt(t: string | null): void { this.prompt.innerHTML = t ? t : ''; this.prompt.classList.toggle('show', !!t); }
   setQuest(title: string, body: string): void { this.quest.innerHTML = title ? `<b>${esc(title)}</b><span>${body}</span>` : ''; this.quest.style.display = title ? '' : 'none'; }

@@ -1,6 +1,6 @@
 export type Element = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ' | 'Lôi' | 'Phong' | 'Độc' | 'Quang';
 export type Biome = 'town' | 'bamboo' | 'swamp' | 'volcano';
-export type SkillKind = 'nova' | 'bolt' | 'heal' | 'dash' | 'rain' | 'shield' | 'chain' | 'strike' | 'beam' | 'vortex' | 'buff' | 'quake';
+export type SkillKind = 'nova' | 'bolt' | 'heal' | 'dash' | 'rain' | 'shield' | 'chain';
 export type Terrain = 'water' | 'lava' | 'fly' | null;
 export type Resource = 'linhThao' | 'thuyChau' | 'hoaTinh' | 'khoangThach' | 'phongVu' | 'docDich' | 'quangTinh';
 

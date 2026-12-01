@@ -3,7 +3,6 @@ const UI = import.meta.env.BASE_URL + 'ui/';
 const g = (k: string) => `<img class="ico" src="${UI}${k}.webp" alt="" draggable="false">`;
 export const ICON = {
   gold: g('gold'),
-  scroll: g('scroll'),
   talisman: g('talisman'),
   fruit: g('fruit'),
   egg: g('egg'),

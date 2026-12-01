@@ -1,7 +1,6 @@
-import { unlocked, skillCd, type BeastSkill } from '../data/skills';
 import * as THREE from 'three';
 import { Billboard, SPRITE_TILT } from '../render/billboard';
-import { beastFrames, rideTex, sprite, type ModeFrames, type RideTex } from '../render/sprites';
+import { anim, sprite, type SpriteTex } from '../render/sprites';
 import { type Beast, stats, beastName } from '../data/beast';
 import { SPECIES_BY_ID, ELEMENT_COLOR, type Species, type Stats, type Element } from '../data/species';
 
@@ -11,10 +10,10 @@ const BAR_GEO = new THREE.PlaneGeometry(1, 0.13);
 export function labelTexture(text: string, sub: string, color: string): { tex: THREE.CanvasTexture; w: number } {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
-  g.font = '32px VT323, monospace';
+  g.font = 'bold 26px Nunito, sans-serif';
   const w = Math.max(g.measureText(text).width, 60) + 70;
   c.width = Math.ceil(w); c.height = 40;
-  g.font = '32px VT323, monospace';
+  g.font = 'bold 26px Nunito, sans-serif';
   g.lineWidth = 6; g.strokeStyle = 'rgba(10,12,20,0.9)'; g.fillStyle = color; g.textBaseline = 'middle';
   g.strokeText(sub, 6, 21); g.fillStyle = '#ffe9a8'; g.fillText(sub, 6, 21);
   const sw = g.measureText(sub + ' ').width;
@@ -37,12 +36,7 @@ export class Actor {
   wanderT = 0; readonly wanderTo = new THREE.Vector3();
   poison = 0; slow = 0; shield = 0; stun = 0; buff = 0; hurtT = 0;
   aggro = false; isBoss = false; fly: number;
-  readonly frames: ModeFrames | undefined;
-  /** Rider composite currently shown (only for rideable species). */
-  ride: RideTex | null = null;
-  atkT = 0;
-  skills: BeastSkill[] = []; cds: number[] = []; cdMax: number[] = [];
-  private readonly baseH: number;
+  readonly frames: SpriteTex[] | undefined;
   private readonly bar: THREE.Mesh;
   private readonly barU: { value: number };
   private readonly label: THREE.Mesh;
@@ -53,12 +47,10 @@ export class Actor {
     this.isBoss = !!this.sp.boss;
     if (this.isBoss) { this.st.hp = Math.round(this.st.hp * 1); }
     this.hp = this.st.hp;
-    this.refreshSkills();
     this.fly = this.sp.fly ? 0.55 * this.sp.size : 0;
     const glow = beast.shiny ? '#ffffff' : ELEMENT_COLOR[this.sp.element];
-    this.frames = beastFrames(beast.sp);
-    this.baseH = this.sp.size * scale * 1.3;
-    this.bb = new Billboard(this.frames?.idle[0] ?? sprite(beast.sp), this.baseH, { outline: true, glow });
+    this.frames = anim(beast.sp);
+    this.bb = new Billboard(this.frames?.[0] ?? sprite(beast.sp), this.sp.size * scale, { outline: true, glow });
     this.phase = [...beast.uid].reduce((a, c) => a + c.charCodeAt(0), 0) % 10;
     this.bb.u.uHue.value = beast.shiny ? beast.hue + 0.5 : 0;
     this.bb.u.uShiny.value = beast.shiny ? 1 : 0;
@@ -91,57 +83,26 @@ export class Actor {
   get element(): Element { return this.sp.element; }
   get passive(): string { return this.beast.passive; }
   get height(): number { return this.bb.height + this.fly; }
-  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); this.atkT = 0.42; }
-  /** Show or remove the hero riding on this beast. Non-rideable species always return false. */
-  setRider(heroKey: string | null): boolean {
-    this.ride = heroKey ? rideTex(this.beast.sp, heroKey) ?? null : null;
-    this.bb.setHeight(this.baseH * (this.ride?.hScale ?? 1));
-    return !!this.ride;
-  }
+  lunge(dx: number): void { this.bb.setFacing(dx); this.bb.lunge(); }
   flash(): void { this.bb.u.uFlash.value = 1; this.hurtT = 0.12; }
   get radius(): number { return 0.35 + this.sp.size * 0.22; }
   get alive(): boolean { return !this.dead; }
   showBars(v: boolean): void { this.bar.visible = v; this.label.visible = v; }
   setHp(v: number): void { this.hp = Math.max(0, Math.min(this.st.hp, v)); this.barU.value = this.hp / this.st.hp; }
-  /** Re-evaluate level-gated skills; returns names of newly learned ones. */
-  refreshSkills(): string[] {
-    const prev = new Set(this.skills.map((k) => k.id));
-    const lvl = this.isBoss ? 99 : this.beast.lvl;
-    const old = new Map(this.skills.map((k, i) => [k.id, this.cds[i]]));
-    this.skills = unlocked(this.beast.sp, lvl);
-    this.cds = this.skills.map((k) => old.get(k.id) ?? 0);
-    this.cdMax = this.skills.map((k) => skillCd(k, this.beast.lvl) * (this.beast.passive === 'toc' ? 0.88 : 1));
-    return prev.size ? this.skills.filter((k) => !prev.has(k.id)).map((k) => k.name) : [];
-  }
-  tickCds(dt: number): void { this.skillCd -= dt; for (let i = 0; i < this.cds.length; i++) this.cds[i] -= dt; }
-  /** Highest-tier ready skill; auto casters (allies) keep the top skill for the player. */
-  readySkill(auto: boolean): number {
-    if (this.skillCd > 0) return -1;
-    const top = auto && this.side === 'ally' && !this.isBoss ? this.skills.length - 1 : this.skills.length;
-    const order = auto && this.side !== 'ally' ? [...this.skills.keys()].sort(() => Math.random() - 0.5) : [...this.skills.keys()].reverse();
-    for (const i of order) if (i < top && this.cds[i] <= 0) return i;
-    return -1;
-  }
-  useSkill(i: number, mult = 1): void { this.cds[i] = this.cdMax[i] * mult; this.skillCd = 0.8; }
-  cdFrac(): number { let best = 1; for (let i = 0; i < this.cds.length; i++) best = Math.min(best, Math.max(0, this.cds[i]) / this.cdMax[i]); return this.cds.length ? best : 1; }
   moveSpeed(): number { return this.st.spd * (this.slow > 0 ? 0.55 : 1) * (this.isBoss ? 0.8 : 1); }
   sync(dt: number, ground: number): void {
     const moving = Math.hypot(this.vel.x, this.vel.z);
     this.phase += dt * (3 + moving * 2.2);
     this.bb.setFacing(this.vel.x);
     const frames = this.frames;
-    this.atkT = Math.max(0, this.atkT - dt);
     if (frames) {
-      const fly = this.fly > 0, go = fly || moving > 0.3;
-      const rate = go ? (fly ? 0.8 + moving / 12 : Math.min(1.6, 0.45 + moving / (this.st.spd || 6))) : 0.55;
-      this.animT += dt * rate;
-      const set = this.ride ?? frames;
-      if (this.atkT > 0 && !this.ride) {
-        const a = frames.atk; this.bb.setSprite(a[Math.min(a.length - 1, Math.floor((1 - this.atkT / 0.42) * a.length))]);
-      } else this.bb.playFrames(go ? set.move : set.idle, this.animT, go ? (this.isBoss ? 9 : 12) : 6);
+      const fly = this.fly > 0;
+      if (fly || moving > 0.3) this.animT += dt * (fly ? 0.8 + moving / 12 : Math.min(1.5, 0.5 + moving / (this.st.spd || 6)));
+      else this.animT = 0;
+      this.bb.playFrames(frames, this.animT, this.isBoss ? 8 : 11);
     }
     this.bb.root.position.set(this.pos.x, ground, this.pos.z);
-    this.bb.animate(dt, this.ride ? 0 : moving, this.phase, this.fly, !!frames);
+    this.bb.animate(dt, moving, this.phase, this.fly, !!frames);
     this.barU.value = this.hp / this.st.hp;
     (this.shadowDisc.material as THREE.MeshBasicMaterial).opacity = this.fly > 0 ? 0.22 : 0.3;
   }
