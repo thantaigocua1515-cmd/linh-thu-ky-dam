@@ -4,7 +4,7 @@ import type { Biome } from '../data/species';
 import { makeNoise, rng } from './noise';
 import { sprite, noiseTexture } from '../render/sprites';
 import { liquidMaterial, bindLiquid } from './liquid';
-import { spriteInstances, grassField, makeHouse, makeLantern, makeRock, makeCrystal, makeFence, makeStall, makeGate, makeFountain, makeStatueBoard, makePedestal, nightMats } from './props';
+import { spriteInstances, grassField,  makeRock, makeCrystal, makeFence, makeGate, makeFountain, makeStatueBoard, nightMats } from './props';
 import { globalTime } from '../render/billboard';
 
 const CELL = 36;
@@ -258,6 +258,13 @@ export class World {
     if (block) this.addBlocker(x, z, block);
     return o;
   }
+  /** PixelLab prop sprite sized by on-ground width (world units). */
+  private envSprite(key: string, x: number, z: number, width: number, opts: { flip?: boolean; emissive?: number; sway?: number; shadow?: boolean; tall?: number } = {}): THREE.InstancedMesh {
+    const st = sprite('env/' + key), h = opts.tall ?? width / st.aspect;
+    const im = spriteInstances(st, [{ x, y: this.heightAt(x, z), z, h, flip: !!opts.flip }], { emissive: opts.emissive ?? 0, sway: opts.sway ?? 0, shadow: opts.shadow ?? true });
+    this.group.add(im);
+    return im;
+  }
   private blockBox(x: number, z: number, w: number, d: number): void {
     const step = 1.0;
     for (let a = -w / 2; a <= w / 2 + 0.01; a += step) { this.addBlocker(x + a, z - d / 2, 0.7); this.addBlocker(x + a, z + d / 2, 0.7); }
@@ -270,24 +277,29 @@ export class World {
       [-16, -6, 5, 4, 2.4, '#2f6a5a'], [-9, -18, 4.5, 4, 2.2, '#8a2a2a'], [16, -6, 5, 4, 2.6, '#2a4a7a'], [10, -19, 4, 3.6, 2.2, '#2f6a5a'],
       [-20, 6, 4, 3.6, 2.2, '#8a2a2a'], [-3, 20, 4.5, 3.6, 2.3, '#2a4a7a'], [21, 2, 3.6, 3.4, 2.0, '#6a3a7a'], [-18, 15, 3.6, 3.2, 2.0, '#2f6a5a'],
     ];
-    for (const [x, z, w, d, h, roof] of houses) { this.place(makeHouse(w, d, h, roof), x, z); this.blockBox(x, z, w + 0.4, d + 0.4); }
+    const houseArt: [string, number][] = [['inn', 1.5], ['house_b', 1.35], ['pagoda', 1.35], ['house_a', 1.4], ['house_c', 1.4], ['house_a', 1.4], ['tower', 0.85], ['house_b', 1.35]];
+    houses.forEach(([x, z, w, d], i) => { const [k, sc] = houseArt[i]; this.envSprite(k, x, z, w * sc, { flip: i % 2 === 1 && k !== 'inn' }); this.blockBox(x, z, w + 0.4, d + 0.4); });
+    this.envSprite('forge', -5.4, -17.6, 2.2, { emissive: 0.8 }); this.addBlocker(-5.4, -17.6, 0.9);
+    this.envSprite('well', -6.5, -6.5, 2.2); this.addBlocker(-6.5, -6.5, 0.9);
+    this.envSprite('shrine', 2.5, 22.5, 3.2); this.addBlocker(2.5, 22.5, 1.2);
     const stalls = ['#d8423a', '#e8a83a', '#3a8ad8', '#8a3ad8'];
-    stalls.forEach((cl, i) => { const x = -16 + i * 3.3, z = 9.5; this.place(makeStall(cl), x, z, 0, 1.3); });
+    stalls.forEach((_, i) => { const x = -16 + i * 3.3, z = 9.5; this.envSprite('stall', x, z, 2.9, { flip: i % 2 === 1 }); this.addBlocker(x, z, 1.3); });
     this.place(makeStatueBoard(), SPOTS.market.x, SPOTS.market.z - 1.2, 0, 1.2);
     // Linh Thú Viên: fenced paddock + pavilion + incubator altar
     const B = SANCT_BOX;
     const fw = B.x1 - B.x0, fd = B.z1 - B.z0;
     const f1 = makeFence(fw, 12), f2 = makeFence(fw, 12), f3 = makeFence(fd, 8), f4 = makeFence(fd, 8);
     this.place(f1, (B.x0 + B.x1) / 2, B.z0); this.place(f2, (B.x0 + B.x1) / 2, B.z1); this.place(f3, B.x0, (B.z0 + B.z1) / 2, Math.PI / 2); this.place(f4, B.x1, (B.z0 + B.z1) / 2, Math.PI / 2);
-    this.place(makeHouse(3.4, 2.6, 1.8, '#6a3a7a', '#f5e8d0'), 17, 6.5);
+    this.envSprite('barn', 17, 6.5, 4.6);
     this.blockBox(17, 6.5, 3.8, 3);
-    this.place(makePedestal(), SPOTS.incubator.x, SPOTS.incubator.z, 0, 1.3);
+    this.envSprite('incubator', SPOTS.incubator.x, SPOTS.incubator.z - 0.4, 3, { emissive: 0.7 }); this.addBlocker(SPOTS.incubator.x, SPOTS.incubator.z - 0.4, 1.3);
     // arena ring
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 5, 40), new THREE.MeshStandardMaterial({ color: '#d8a440', emissive: new THREE.Color('#d8a440'), emissiveIntensity: 0.25 }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(SPOTS.arena.x, this.heightAt(SPOTS.arena.x, SPOTS.arena.z) + 0.05, SPOTS.arena.z); ring.receiveShadow = true; this.group.add(ring);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshStandardMaterial({ color: '#b8ab92', map: noiseTexture(32, 21, [200, 190, 170], 30), roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2; floor.position.copy(ring.position).y -= 0.01; floor.receiveShadow = true; this.group.add(floor);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; this.place(makeLantern(i % 2 ? '#ff5a3a' : '#ffcf5a'), SPOTS.arena.x + Math.cos(a) * 5.6, SPOTS.arena.z + Math.sin(a) * 5.6, -a, 0.3); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; if (Math.sin(a) < -0.6) continue; const lx = SPOTS.arena.x + Math.cos(a) * 5.6, lz = SPOTS.arena.z + Math.sin(a) * 5.6; this.envSprite('lantern', lx, lz, 0.95, { emissive: 0.9 }); this.addBlocker(lx, lz, 0.3); }
+    this.envSprite('arena_gate', SPOTS.arena.x, SPOTS.arena.z - 6, 6.4); this.addBlocker(SPOTS.arena.x - 2.6, SPOTS.arena.z - 6, 0.8); this.addBlocker(SPOTS.arena.x + 2.6, SPOTS.arena.z - 6, 0.8);
     // town wall with three gates
     const wallMat = new THREE.MeshStandardMaterial({ color: '#a89c88', map: noiseTexture(32, 31, [170, 160, 140], 40), roughness: 0.95 });
     const capMat = new THREE.MeshStandardMaterial({ color: '#3a5a4a', roughness: 0.7 });
@@ -313,10 +325,11 @@ export class World {
     this.group.add(walls, caps);
     for (const g of gateA) for (const s of [-1, 1]) {
       const p = polar(g + s * 0.15, TOWN_R + 0.5);
-      this.place(makeLantern(), p.x, p.z, -g, 0.4);
+      this.envSprite('lantern', p.x, p.z, 1, { emissive: 0.9 }); this.addBlocker(p.x, p.z, 0.4);
+      const q2 = polar(g + s * 0.075, TOWN_R - 1.6); this.envSprite('statue', q2.x, q2.z, 1.3, { flip: s > 0 }); this.addBlocker(q2.x, q2.z, 0.6);
     }
     const lampSpots: [number, number][] = [[-5, 5], [5, 5], [-5, -5], [5, -5], [-11, 12], [10, 15], [-12, -11], [12, -12], [0, 13], [-22, -1], [22, -4]];
-    for (const [x, z] of lampSpots) this.place(makeLantern(x > 0 ? '#ffcf5a' : '#ff5a3a'), x, z, 0, 0.3);
+    for (const [x, z] of lampSpots) { this.envSprite('lantern', x, z, 0.95, { emissive: 0.9 }); this.addBlocker(x, z, 0.3); }
     for (const [x, z] of [[-5, 5], [5, -5], [10, 15], [-12, -11]] as [number, number][]) {
       const l = new THREE.PointLight('#ffb85a', 0, 12, 1.8);
       l.position.set(x + 0.55, this.heightAt(x, z) + 1.9, z);
@@ -335,7 +348,10 @@ export class World {
     for (const k of ['bamboo', 'swamp', 'volcano'] as const) {
       const p = PORTALS[k];
       const { group, portal } = makeGate(pc[k]);
+      for (const c of [...group.children]) if (!(c instanceof THREE.Mesh && c.material === portal)) group.remove(c);
+      const pm = group.children[0]; if (pm) { pm.scale.set(0.62, 0.7, 1); pm.position.set(0, 2.05, 0.35); }
       this.place(group, p.x, p.z, 0);
+      this.envSprite('dungeon_gate', p.x, p.z, 5.6);
       this.addBlocker(p.x - 2.2, p.z, 0.5); this.addBlocker(p.x + 2.2, p.z, 0.5);
       this.portals.push(portal);
       this.interacts.push({ id: 'dungeon_' + k, pos: new THREE.Vector3(p.x, 0, p.z + 0.6), label: 'Phụ bản: ' + pn[k], r: 3 });
@@ -344,7 +360,9 @@ export class World {
 
   private buildWilds(): void {
     const R = rng(42);
-    const buckets: Record<string, { x: number; y: number; z: number; h: number; flip: boolean }[]> = { t_bamboo: [], t_maple: [], t_swamp: [], t_mushroom: [], t_volcano: [], t_bush: [] };
+    const buckets: Record<string, { x: number; y: number; z: number; h: number; flip: boolean }[]> = {};
+    const VAR: Record<string, string[]> = { t_bamboo: ['t_bamboo', 't_bamboo', 'env/bamboo_2'], t_maple: ['t_maple', 't_maple', 'env/maple_2', 'env/pine', 'env/sakura', 'env/willow', 'env/pine'], t_bush: ['t_bush', 'env/bush_2'], t_swamp: ['t_swamp', 'env/swamp_2'], t_mushroom: ['t_mushroom', 'env/mushroom_2'] };
+    const push = (k: string, it: { x: number; y: number; z: number; h: number; flip: boolean }) => (buckets[k] ??= []).push(it);
     const grass: { x: number; y: number; z: number; c: THREE.Color; s: number }[] = [];
     const flowers: { x: number; y: number; z: number; c: THREE.Color; s: number }[] = [];
     const nearPortal = (x: number, z: number) => Object.values(PORTALS).some((p) => Math.hypot(x - p.x, z - p.z) < 8);
@@ -362,7 +380,8 @@ export class World {
       else if (b === 'swamp') { if (dens > 0 && roll < 0.3) { key = 't_swamp'; size = 4 + R() * 2; block = 0.6; } else if (roll < 0.45) { key = 't_mushroom'; size = 1.4 + R() * 1.4; block = 0; } }
       else if (b === 'volcano') { if (roll < 0.16) { key = 't_volcano'; size = 3.5 + R() * 1.8; block = 0.55; } }
       if (!key) continue;
-      buckets[key].push({ x, y: h, z, h: size, flip: R() < 0.5 });
+      const vs = VAR[key]; if (vs) key = vs[Math.floor(R() * vs.length)];
+      push(key, { x, y: h, z, h: size, flip: R() < 0.5 });
       if (block) this.addBlocker(x, z, block);
     }
     // town decor trees
@@ -371,13 +390,14 @@ export class World {
       const x = Math.sin(a) * r, z = -Math.cos(a) * r;
       if ([CENTERS.bamboo, CENTERS.swamp, CENTERS.volcano].some((g) => angDist(a, g) < 0.3)) continue;
       if (Math.hypot(x - SPOTS.arena.x, z - SPOTS.arena.z) < 7 || (x > 5 && x < 21 && z > 3 && z < 15)) continue;
-      buckets[k % 3 ? 't_maple' : 't_bush'].push({ x, y: this.heightAt(x, z), z, h: k % 3 ? 4.4 : 1.4, flip: k % 2 === 0 });
+      push(k % 3 ? ['t_maple', 'env/sakura', 'env/willow', 'env/pine'][k % 4] : 'env/bush_2', { x, y: this.heightAt(x, z), z, h: k % 3 ? 4.4 : 1.4, flip: k % 2 === 0 });
       if (k % 3) this.addBlocker(x, z, 0.6);
     }
     for (const [key, items] of Object.entries(buckets)) {
       if (!items.length) continue;
-      const em = key === 't_mushroom' ? 1.6 : key === 't_volcano' ? 0.9 : key === 't_swamp' ? 0.5 : 0;
-      for (const part of chunked(items)) this.group.add(spriteInstances(sprite(key), part, { emissive: em, sway: key === 't_bamboo' ? 1.4 : key === 't_volcano' ? 0.2 : 0.8, shadow: key !== 't_bush' }));
+      const em = key === 't_mushroom' ? 1.6 : key === 'env/mushroom_2' ? 1.1 : key === 't_volcano' ? 0.9 : key === 't_swamp' || key === 'env/swamp_2' ? 0.5 : key === 'env/crystal' ? 1.2 : 0;
+      const sway = key.includes('bamboo') ? 1.4 : key === 't_volcano' || key.startsWith('env/rock') || key === 'env/crystal' ? 0 : key === 'env/willow' ? 1.1 : 0.8;
+      for (const part of chunked(items)) this.group.add(spriteInstances(sprite(key), part, { emissive: em, sway, shadow: !key.includes('bush') }));
     }
     for (let k = 0; k < 16000; k++) {
       const x = (R() - 0.5) * 272, z = (R() - 0.5) * 272;
@@ -407,9 +427,12 @@ export class World {
       const col = b === 'volcano' ? '#3a3030' : b === 'swamp' ? '#5a6650' : '#8a8a80';
       if (b === 'volcano' && R() < 0.22) { this.place(makeCrystal(R() < 0.5 ? '#c45cff' : '#ff7a3a'), x, z, R() * 6, 0.6); continue; }
       if (b === 'swamp' && R() < 0.15) { this.place(makeCrystal('#5cffd0'), x, z, R() * 6, 0.6); continue; }
+      if (b === 'swamp' && R() < 0.08) { push('env/crystal', { x, y: h, z, h: 1.2 + R() * 0.8, flip: R() < 0.5 }); continue; }
+      if (b !== 'volcano' && size > 0.7 && R() < 0.45) { push('env/rock_moss', { x, y: h, z, h: size * 1.3, flip: R() < 0.5 }); this.addBlocker(x, z, size * 0.8); continue; }
       const m = makeRock(k, size, col);
       this.place(m, x, z, R() * 6, size > 0.8 ? size * 0.8 : 0);
     }
+    for (const key of ['env/crystal', 'env/rock_moss']) for (const part of chunked(buckets[key] ?? [])) this.group.add(spriteInstances(sprite(key), part, { emissive: key === 'env/crystal' ? 1.2 : 0, sway: 0 }));
   }
 
   private buildBackdrop(): void {

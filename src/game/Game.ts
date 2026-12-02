@@ -156,6 +156,7 @@ export class Game implements GameApi {
     };
     add('npc_thuongnhan', SPOTS.shop); add('npc_thuongnhan', SPOTS.market, 0.35, '#ffd36a');
     add('npc_truonglao', SPOTS.elder, 0, '#7dffa0'); add('npc_truonglao', SPOTS.arenaNpc, -0.25, '#ff8a6a');
+    add('env/npc_blacksmith', new THREE.Vector3(-3.6, 0, -16.6), 0, '#ffb07a');
   }
 
   /* ============================== team ============================== */

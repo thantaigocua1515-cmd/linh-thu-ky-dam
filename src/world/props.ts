@@ -4,6 +4,9 @@ import type { SpriteTex } from '../render/sprites';
 import { noiseTexture } from '../render/sprites';
 
 /** Instanced HD-2D sprite props (trees, bamboo, mushrooms) with wind sway and alpha-correct shadows. */
+export const ENV_SPRITES = ['house_a', 'house_b', 'house_c', 'inn', 'pagoda', 'forge', 'tower', 'shrine', 'stall', 'well', 'barn', 'incubator', 'arena_gate', 'dungeon_gate', 'bridge',
+  'bamboo_2', 'pine', 'sakura', 'willow', 'maple_2', 'swamp_2', 'mushroom_2', 'bush_2', 'rock_moss', 'crystal', 'lantern', 'statue', 'npc_blacksmith'];
+
 export function spriteInstances(st: SpriteTex, items: { x: number; y: number; z: number; h: number; flip: boolean }[], opts: { emissive?: number; sway?: number; shadow?: boolean } = {}): THREE.InstancedMesh {
   const mat = new THREE.MeshStandardMaterial({ map: st.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 });
   const sway = (opts.sway ?? 1).toFixed(2), em = (opts.emissive ?? 0).toFixed(2);
