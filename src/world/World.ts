@@ -261,7 +261,9 @@ export class World {
   /** PixelLab prop sprite sized by on-ground width (world units). */
   private envSprite(key: string, x: number, z: number, width: number, opts: { flip?: boolean; emissive?: number; sway?: number; shadow?: boolean; tall?: number } = {}): THREE.InstancedMesh {
     const st = sprite('env/' + key), h = opts.tall ?? width / st.aspect;
-    const im = spriteInstances(st, [{ x, y: this.heightAt(x, z), z, h, flip: !!opts.flip }], { emissive: opts.emissive ?? 0, sway: opts.sway ?? 0, shadow: opts.shadow ?? true });
+    const hw = width * 0.45;
+    const y = Math.min(this.heightAt(x, z), this.heightAt(x - hw, z), this.heightAt(x + hw, z), this.heightAt(x, z - hw * 0.5), this.heightAt(x, z + hw * 0.5));
+    const im = spriteInstances(st, [{ x, y, z, h, flip: !!opts.flip }], { emissive: opts.emissive ?? 0, sway: opts.sway ?? 0, shadow: opts.shadow ?? true });
     this.group.add(im);
     return im;
   }

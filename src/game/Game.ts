@@ -88,7 +88,7 @@ export class Game implements GameApi {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: this.lowEnd ? 'low-power' : 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.info.autoReset = false;
     this.post = new Post(this.renderer, this.scene, this.camera, this.lowEnd ? 0 : 2);
@@ -113,7 +113,7 @@ export class Game implements GameApi {
     this.hero.setLevel(save.lvl); this.hero.hp = this.hero.st.hp;
     this.hero.pos.copy(SPOTS.spawn);
     this.scene.add(this.hero.bb.root);
-    this.targetRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a4a').multiplyScalar(2.4), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+    this.targetRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a4a').multiplyScalar(1.3), transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
     this.targetRing.rotation.x = -Math.PI / 2; this.scene.add(this.targetRing);
     this.ambient = this.makeAmbient(); this.scene.add(this.ambient);
     this.net = new Net(() => this.save);
@@ -140,7 +140,7 @@ export class Game implements GameApi {
     const m = new THREE.ShaderMaterial({
       uniforms: { uT: globalTime, uC: { value: new THREE.Vector3() }, uI: { value: 1 } },
       vertexShader: 'attribute float size; attribute vec3 color; uniform float uT; uniform vec3 uC; varying float vA; void main(){ vec3 p = position; p.x = mod(p.x - uC.x + 35.0 + sin(uT*0.3 + p.y)*1.5, 70.0) - 35.0 + uC.x; p.z = mod(p.z - uC.z + 35.0 + cos(uT*0.25 + p.x)*1.5, 70.0) - 35.0 + uC.z; p.y = uC.y + mod(p.y + uT * 0.35, 9.0); vec4 mv = modelViewMatrix * vec4(p,1.0); vA = 0.5 + 0.5 * sin(uT * 3.0 + position.x * 7.0); gl_PointSize = size * 900.0 / -mv.z; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uI; varying float vA; uniform vec3 uCol; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vec3(1.0, 0.92, 0.6) * 3.0 * a * vA * uI, a * vA * uI); }',
+      fragmentShader: 'uniform float uI; varying float vA; uniform vec3 uCol; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vec3(1.0, 0.92, 0.6) * 1.3 * a * vA * uI, a * vA * uI); }',
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     });
     const p = new THREE.Points(g, m); p.frustumCulled = false;
@@ -415,6 +415,15 @@ export class Game implements GameApi {
     window.addEventListener('blur', () => this.keys.clear());
     this.canvas.addEventListener('wheel', (e) => { this.zoom = THREE.MathUtils.clamp(this.zoom + Math.sign(e.deltaY) * 0.08, 0.65, 1.5); }, { passive: true });
     this.canvas.addEventListener('pointerdown', () => this.sfx.unlock());
+    let pinch = 0;
+    const span = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    this.canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = span(e.touches); }, { passive: true });
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 2 || !pinch) return;
+      const d = span(e.touches);
+      this.zoom = THREE.MathUtils.clamp(this.zoom * (pinch / d), 0.65, 1.5); pinch = d;
+    }, { passive: true });
+    this.canvas.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = 0; }, { passive: true });
     const st = this.hud.stick, knob = st.firstElementChild as HTMLElement;
     let pid = -1;
     const mv = (e: PointerEvent) => {
@@ -1050,8 +1059,8 @@ export class Game implements GameApi {
     this.sun.target.position.set(hp.x, 0, hp.z);
     const warm = 1 - Math.min(1, Math.abs(Math.sin(ang)) * 1.6);
     this.sun.color.setRGB(1, 0.95 - warm * 0.25, 0.86 - warm * 0.45);
-    this.sun.intensity = 0.35 + day * 2.9;
-    this.hemi.intensity = 0.5 + day * 0.75;
+    this.sun.intensity = 0.3 + day * 2.4;
+    this.hemi.intensity = 0.45 + day * 0.6;
     this.hemi.color.setRGB(0.55 + day * 0.3, 0.62 + day * 0.28, 0.85 + day * 0.1);
     if (this.mode === 'world') {
       this.world.update(day);

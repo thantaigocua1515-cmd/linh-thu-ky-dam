@@ -20,11 +20,12 @@ function crop(img: CanvasImageSource, w: number, h: number): HTMLCanvasElement {
   g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 127) {
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
   if (x1 < 0) return c;
-  const p = 3, cw = x1 - x0 + 1 + p * 2, ch = y1 - y0 + 1 + p * 2;
+  // Feet sit on the canvas bottom (1px left for the outline) so billboards touch the ground.
+  const p = 3, cw = x1 - x0 + 1 + p * 2, ch = y1 - y0 + 1 + p + 1;
   const o = document.createElement('canvas');
   o.width = cw; o.height = ch;
   o.getContext('2d')!.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, p, p, x1 - x0 + 1, y1 - y0 + 1);
@@ -78,20 +79,39 @@ interface AnimEntry { file: string; frames: number; w: number; h: number }
 export async function loadAnims(): Promise<void> {
   let man: Record<string, AnimEntry>;
   try { man = await (await fetch(BASE + 'anim/manifest.json')).json(); } catch { return; }
+  const strips = new Map<string, { e: AnimEntry; img: HTMLImageElement }>();
   await Promise.all(Object.entries(man).map(([key, e]) => new Promise<void>((res) => {
     const img = new Image();
-    img.onload = () => {
-      const frames: SpriteTex[] = [];
-      for (let i = 0; i < e.frames; i++) {
-        const c = document.createElement('canvas'); c.width = e.w; c.height = e.h;
-        c.getContext('2d')!.drawImage(img, i * e.w, 0, e.w, e.h, 0, 0, e.w, e.h);
-        frames.push(make(c));
-      }
-      anims.set(key, frames); res();
-    };
+    img.onload = () => { strips.set(key, { e, img }); res(); };
     img.onerror = () => res();
     img.src = BASE + 'anim/' + e.file;
   })));
+  // Per strip: union opaque bbox across frames. Per subject: shared content height so every clip keeps one pixel scale.
+  const box = new Map<string, { x0: number; x1: number; y0: number; y1: number }>();
+  const subjH = new Map<string, number>();
+  for (const [key, { e, img }] of strips) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    let x0 = e.w, x1 = -1, y0 = e.h, y1 = -1;
+    for (let y = 0; y < e.h; y++) for (let x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3] > 127) {
+      const fx = x % e.w; if (fx < x0) x0 = fx; if (fx > x1) x1 = fx; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) { x0 = 0; x1 = e.w - 1; y0 = 0; y1 = e.h - 1; }
+    box.set(key, { x0, x1, y0, y1 });
+    const sub = key.split('/')[0];
+    subjH.set(sub, Math.max(subjH.get(sub) ?? 0, y1 - y0 + 1));
+  }
+  for (const [key, { e, img }] of strips) {
+    const b = box.get(key)!, ch = subjH.get(key.split('/')[0])! + 4, cw = b.x1 - b.x0 + 1 + 6, bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+    const frames: SpriteTex[] = [];
+    for (let i = 0; i < e.frames; i++) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      c.getContext('2d')!.drawImage(img, i * e.w + b.x0, b.y0, bw, bh, 3, ch - 1 - bh, bw, bh);
+      frames.push(make(c));
+    }
+    anims.set(key, frames);
+  }
 }
 export const anim = (key: string): SpriteTex[] | undefined => anims.get(key);
 

@@ -258,10 +258,13 @@ export class Panels {
   }
   help(): void {
     const bd = this.frame('Hướng Dẫn · Cài Đặt', ICON.cog);
-    bd.innerHTML = `<div class="help">
+    const touch = document.body.classList.contains('touchdev');
+    bd.innerHTML = `<div class="help">${touch ? `
+      <p><b>Điện thoại:</b> cần điều khiển bên trái để di chuyển · nút <b>Đánh</b> (đỏ) phóng bùa · <b>Q</b> <b>E</b> tuyệt kỹ thú chiến · <b>Bùa · Nói</b> nói chuyện / ném Bùa Thu Phục (hoặc chạm vào dòng gợi ý) · <b>Linh Quả</b> hồi máu đội.</p>
+      <p>Nút tròn góc phải: Linh Thú · Đồ Giám · Bản đồ · Hướng dẫn. Chụm/mở 2 ngón để thu phóng camera. Chạm ra ngoài cửa sổ để đóng.</p>` : `
       <p><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> di chuyển · <kbd>Space</kbd>/<kbd>J</kbd> phóng bùa tấn công · <kbd>Q</kbd> <kbd>E</kbd> tuyệt kỹ thú chiến</p>
       <p><kbd>F</kbd> nói chuyện / ném Bùa Thu Phục (khi linh thú hoang dưới 35% máu tỉ lệ cao hơn nhiều) · <kbd>H</kbd> Linh Quả hồi máu đội</p>
-      <p><kbd>B</kbd> Linh Thú · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>
+      <p><kbd>B</kbd> Linh Thú · <kbd>N</kbd> Đồ Giám · <kbd>M</kbd> Bản đồ · <kbd>Esc</kbd> đóng cửa sổ · Cuộn chuột: thu phóng camera</p>`}
       <p><b>Vòng chơi:</b> săn và thu phục linh thú → đưa vào Linh Thú Viên để tự sản xuất tài nguyên → bán tài nguyên, mở rộng Viên và lò ấp → mang 1 hộ vệ + 2 thú chiến càn quét phụ bản → giao dịch và đấu với người chơi khác ở Vân Lâm Thành.</p>
       <p><b>Ngũ hành:</b> Hỏa khắc Kim/Mộc/Độc · Thủy khắc Hỏa/Thổ · Mộc khắc Thổ/Thủy · Thổ khắc Thủy/Lôi/Hỏa · Lôi khắc Thủy/Phong · Phong khắc Độc/Mộc · Độc khắc Mộc/Thủy · Kim khắc Mộc/Quang · Quang khắc Độc/Lôi (×1.5).</p>
       <p><b>Linh thú hộ tống:</b> có Thủy Mãng / Ngạc Thú đi theo thì lội được nước độc, Hỏa Kỳ Lân / Nham Quy thì qua được dung nham, Lôi Ưng thì vượt được vách đá.</p></div>`;

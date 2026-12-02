@@ -2,6 +2,12 @@ import { h, btn, esc, fmt, portrait } from './dom';
 import { ICON } from './icons';
 import { RESOURCE_NAME, RESOURCE_COLOR, type Resource } from '../data/species';
 
+const isTouch = (): boolean => document.body.classList.contains('touchdev');
+/** Swap keyboard hints for the on-screen buttons on touch devices. */
+export function touchText(s: string): string {
+  if (!isTouch()) return s;
+  return s.replace(/\(Space\)/g, '(nút Đánh)').replace(/<kbd>F<\/kbd>/g, '<kbd class="tap">Chạm</kbd>').replace(/\(phím H\)/g, '(nút Linh Quả)');
+}
 export interface TeamCard { sp: string; name: string; hp: number; cd: number; key: string; shiny: boolean; hue: number; fainted: boolean; skill: string }
 export class Hud {
   readonly root = h('div', 'hud');
@@ -34,13 +40,14 @@ export class Hud {
     const items2: [string, string, string][] = [['beasts', ICON.beasts, 'Linh Thú (B)'], ['dex', ICON.dex, 'Đồ Giám (N)'], ['map', ICON.map, 'Bản Đồ (M)'], ['help', ICON.cog, 'Hướng dẫn']];
     for (const [k, ic, t] of items2) { const b = btn(ic, 'mbtn', () => onMenu(k)); b.title = t; b.dataset.k = k; this.menu.append(b); }
     this.boss.innerHTML = '<div class="bn"></div><div class="bb"><i></i></div>';
-    const acts: [string, string][] = [['atk', ICON.sword], ['f', ICON.talisman], ['q', 'Q'], ['e', 'E'], ['h', ICON.fruit]];
-    for (const [k, l] of acts) {
-      const b = h('button', 'tb tb-' + k, l); b.type = 'button';
+    const acts: [string, string, string][] = [['atk', ICON.sword, 'Đánh'], ['f', ICON.talisman, 'Bùa · Nói'], ['q', 'Q', 'Kỹ năng'], ['e', 'E', 'Kỹ năng'], ['h', ICON.fruit, 'Linh Quả']];
+    for (const [k, l, t] of acts) {
+      const b = h('button', 'tb tb-' + k, l + `<span class="tl">${t}</span>`); b.type = 'button';
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); onAction(k, true); });
       b.addEventListener('pointerup', () => onAction(k, false)); b.addEventListener('pointerleave', () => onAction(k, false));
       this.touch.append(b);
     }
+    this.prompt.addEventListener('pointerdown', (e) => { e.preventDefault(); onAction('f', true); });
     this.root.append(hero, top, right, this.quest, this.res, this.team, this.prompt, this.menu, this.banner, this.boss, this.wave, this.toasts, this.nums, this.stick, this.touch);
     parent.append(this.root);
   }
@@ -81,8 +88,8 @@ export class Hud {
       c.classList.toggle('faint', v.fainted);
     });
   }
-  setPrompt(t: string | null): void { this.prompt.innerHTML = t ? t : ''; this.prompt.classList.toggle('show', !!t); }
-  setQuest(title: string, body: string): void { this.quest.innerHTML = title ? `<b>${esc(title)}</b><span>${body}</span>` : ''; this.quest.style.display = title ? '' : 'none'; }
+  setPrompt(t: string | null): void { this.prompt.innerHTML = t ? touchText(t) : ''; this.prompt.classList.toggle('show', !!t); }
+  setQuest(title: string, body: string): void { this.quest.innerHTML = title ? `<b>${esc(title)}</b><span>${touchText(body)}</span>` : ''; this.quest.style.display = title ? '' : 'none'; }
   setBoss(name: string | null, v = 1): void {
     this.boss.style.display = name ? '' : 'none';
     if (!name) return;

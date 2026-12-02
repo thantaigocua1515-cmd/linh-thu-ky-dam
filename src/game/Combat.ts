@@ -96,7 +96,7 @@ export class Combat {
   }
   shoot(a: Unit, t: Unit, pow: number, color: string, speed: number, homing: boolean, onHit?: (t: Unit) => void, from?: THREE.Vector3): void {
     const col = new THREE.Color(color);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: col.clone().multiplyScalar(3), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: col.clone().multiplyScalar(1.8), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     s.scale.setScalar(0.9);
     s.position.copy(from ?? this.at(a, 0.6));
     this.h.scene.add(s);
@@ -104,7 +104,7 @@ export class Combat {
     this.projs.push({ s, from: a, to: t, pow, speed, color: col, life: 3, homing, vel: dir.multiplyScalar(speed), onHit });
   }
   private slash(p: THREE.Vector3, color: string, from: THREE.Vector3): void {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.9, 24, 1, 0, Math.PI * 0.9), fxMat(new THREE.Color(color).multiplyScalar(3), 1));
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.9, 24, 1, 0, Math.PI * 0.9), fxMat(new THREE.Color(color).multiplyScalar(1.8), 1));
     m.position.copy(p);
     m.lookAt(this.h.camera.position);
     m.rotateZ(Math.atan2(p.z - from.z, p.x - from.x) + Math.random() * 0.6);
@@ -112,7 +112,7 @@ export class Combat {
     this.fxs.push({ m, t: 0, life: 0.22, kind: 'slash', size: 1 });
   }
   ring(p: THREE.Vector3, r: number, color: string, life = 0.5): void {
-    const m = new THREE.Mesh(RING_GEO, fxMat(new THREE.Color(color).multiplyScalar(2.5), 0));
+    const m = new THREE.Mesh(RING_GEO, fxMat(new THREE.Color(color).multiplyScalar(1.6), 0));
     m.rotation.x = -Math.PI / 2;
     m.position.set(p.x, this.h.groundY(p.x, p.z) + 0.15, p.z);
     this.h.scene.add(m);
@@ -153,7 +153,7 @@ export class Combat {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0.5), 2));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     g.setIndex(idx);
-    const m = new THREE.Mesh(g, fxMat(new THREE.Color(color).multiplyScalar(5), 1));
+    const m = new THREE.Mesh(g, fxMat(new THREE.Color(color).multiplyScalar(2.6), 1));
     this.h.scene.add(m);
     this.fxs.push({ m, t: 0, life: 0.28, kind: 'bolt', size: 1 });
     this.h.fx.emit(b, 14, { color, color2: '#fff', speed: 5, up: 1, life: 0.35, size: 0.4, shape: 1, intensity: 3 });
